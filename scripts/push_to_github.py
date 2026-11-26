@@ -59,10 +59,29 @@ INCLUDE_PATTERNS = [
     "src/**/*.sql",
     "tests/**/*.py",
     "scripts/**/*.py",
+    # Phase 1 文档
     "docs/README.md",
     "docs/运行说明.md",
     "docs/修订说明-v2.md",
     "docs/修订方案-v2-待批准.md",
+    "docs/Phase1-最终冻结报告.md",
+    "docs/备份与恢复.md",
+    "docs/性能基线.md",
+    # Phase 2 文档（2026-11-26 起）
+    "docs/Phase2-*.md",
+    "docs/Phase2A-*.md",
+    "docs/Phase2B-*.md",
+    "docs/决策记录.md",
+    "docs/契约索引.md",
+    "docs/标注手册-*.md",
+    "docs/Provider-接入规范.md",
+    "docs/备份恢复演练报告-*.md",
+    "docs/环境适配记录-本机.md",
+    # 评估：只发布**合成**语料；真实语料与原始输出含个人文本，一律不发
+    "eval/README.md",
+    "eval/interp_cases_v1.jsonl",
+    "eval/mock_outputs_v1.jsonl",
+    ".gitattributes",
     ".gitignore",
     "pyproject.toml",
     "requirements.txt",
@@ -78,6 +97,12 @@ ALWAYS_EXCLUDE = [
     r"\.tmp", r"\.pytest_tmp", r"\.verifytmp", r"\.acceptance", r"\.stresstmp",
     r"\.audit", r"__pycache__", r"\.db$", r"\.db-wal$", r"\.db-shm$", r"\.pyc$",
     r"\.git/", r"\.pytest_q\.txt", r"\.pytest_collect\.txt", r"\.pytest_last_run\.txt",
+    # 隐私与体积：真实语料、个人数据库、模型原始输出、临时工具
+    r"^real/", r"^data/", r"^\.tooling/", r"^\.venv/", r"^logs/",
+    r"^eval/real_", r"^eval/exhaustive_", r"^eval/cap_", r"^eval/llm_v",
+    r"_raw\.jsonl$",
+    # 自动生成的交叉验证包（含源码副本，可随时重新生成）
+    r"docs/交叉验证",
 ]
 
 # 敏感信息特征（命中则拒绝推送，除非 --force）

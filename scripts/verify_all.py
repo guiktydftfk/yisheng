@@ -33,6 +33,10 @@ WORK = ROOT / ".verifytmp"
 LOGS = WORK / "logs"
 DATA = WORK / "data"
 
+# 需要读 config 里的 schema 版本与表集合白名单（避免把 1 / 2 张表写死在断言里）
+sys.path.insert(0, str(ROOT / "src"))
+from yisheng import config  # noqa: E402
+
 PASS = 0
 FAIL = 0
 SKIP = 0
@@ -172,7 +176,8 @@ def verify_api(server: Server, created: dict) -> None:
     status, body = http("GET", base + "/health")
     check("GET /health -> 200", status == 200, str(status))
     check("health.status == ok", isinstance(body, dict) and body.get("status") == "ok", str(body))
-    check("health.schema_version == 1", isinstance(body, dict) and body.get("schema_version") == 1, str(body))
+    check(f"health.schema_version == {config.SCHEMA_VERSION}",
+          isinstance(body, dict) and body.get("schema_version") == config.SCHEMA_VERSION, str(body))
     # 默认不做写入探测：必须诚实报告 unknown/null，不得伪装成 true
     check("默认 health 不声称可写（db_writable is null）",
           isinstance(body, dict) and body.get("db_writable") is None, str(body))
@@ -297,8 +302,47 @@ def verify_api(server: Server, created: dict) -> None:
 
     status, body = http("GET", base + "/openapi.json", timeout=15)
     paths = sorted(body.get("paths", {}).keys()) if isinstance(body, dict) else []
-    expected = ["/experiences", "/experiences/{experience_id}", "/health", "/observe"]
-    check("OpenAPI 恰好只有 4 条业务路径", paths == expected, str(paths))
+    expected = sorted([
+        # Phase 1
+        "/observe", "/experiences", "/experiences/{experience_id}", "/health",
+        # Phase 2
+        "/interpretations", "/interpretations/{interpretation_id}",
+        "/experiences/{experience_id}/interpretation",
+        "/experiences/{experience_id}/interpretations",
+    ])
+    check("OpenAPI 恰好只有 8 条业务路径（Phase 1 四条 + Phase 2 四条）",
+          paths == expected, str(paths))
+
+    # ---- Phase 2：解释（真实 HTTP，不是 TestClient） ----
+    status, exp = http("POST", base + "/observe", {"content": "2026-11-20 想起鲸歌 #记忆"})
+    exp_id = exp.get("id") if isinstance(exp, dict) else None
+    check("Phase2 前置：写一条经历 -> 201", status == 201 and exp_id is not None, str(status))
+
+    status, first = http("POST", base + "/interpretations", {"experience_id": exp_id})
+    check("POST /interpretations -> 201", status == 201, str(status))
+    first_id = first.get("id") if isinstance(first, dict) else None
+
+    status, current = http("GET", f"{base}/experiences/{exp_id}/interpretation")
+    check("GET 当前解释 -> 200 且是刚建的那条",
+          status == 200 and isinstance(current, dict) and current.get("id") == first_id,
+          str(current)[:120])
+
+    status, second = http("POST", base + "/interpretations", {"experience_id": exp_id})
+    check("再次 POST -> 201（版本追加，不覆盖）", status == 201, str(status))
+
+    status, page = http("GET", f"{base}/experiences/{exp_id}/interpretations")
+    items = page.get("items", []) if isinstance(page, dict) else []
+    check("解释历史保留 2 条且当前指向最新",
+          status == 200 and len(items) == 2 and items[0]["is_current"] is True
+          and page.get("current_interpretation_id") == items[0]["id"], str(page)[:160])
+
+    status, old = http("GET", f"{base}/interpretations/{first_id}")
+    check("旧版本仍可读，且被标记 superseded",
+          status == 200 and old.get("is_current") is False and old.get("superseded_by") is not None,
+          str(old)[:120])
+
+    status, _ = http("PUT", f"{base}/interpretations/{first_id}", {"content": "x"})
+    check("修改解释 -> 405", status == 405, str(status))
 
 
 def verify_pagination(server: Server) -> None:
@@ -403,8 +447,9 @@ def verify_storage() -> None:
 
         tables = sorted(r[0] for r in conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
-        check("表集合恰好 == {experiences, schema_version}",
-              tables == ["experiences", "schema_version"], str(tables))
+        expected_tables = sorted(config.ALLOWED_TABLES)
+        check(f"表集合恰好 == {set(expected_tables)}",
+              tables == expected_tables, str(tables))
 
         others = [r[0] for r in conn.execute(
             "SELECT name FROM sqlite_master WHERE type IN ('trigger','view')")]
@@ -431,7 +476,7 @@ def verify_storage() -> None:
         check(f"抽样 {len(rows)} 条 content_sha256 与内容一致", bad == 0, f"{bad} 条不符")
 
         ver = conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0]
-        check("schema_version == 1", ver == 1, str(ver))
+        check(f"schema_version == {config.SCHEMA_VERSION}", ver == config.SCHEMA_VERSION, str(ver))
     finally:
         conn.close()
 

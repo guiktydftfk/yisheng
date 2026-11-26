@@ -8,12 +8,24 @@ from .experience import (
     ObserveRequest,
     ObserveResponse,
 )
+from .interpretation import (
+    InterpretRequest,
+    Interpretation,
+    InterpretationPage,
+    InterpretationResponse,
+    InterpretationSummary,
+)
 
 __all__ = [
     "Experience",
     "ExperiencePage",
     "ExperienceSummary",
     "HealthResponse",
+    "InterpretRequest",
+    "Interpretation",
+    "InterpretationPage",
+    "InterpretationResponse",
+    "InterpretationSummary",
     "ObserveRequest",
     "ObserveResponse",
 ]

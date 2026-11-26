@@ -149,7 +149,16 @@ def record_experience(
 
 
 def _require_timezone(value: str | datetime | None) -> str | None:
-    """校验并归一化 ``occurred_at``；不带时区时抛 :class:`InvalidOccurredAtError`。"""
+    """校验、归一化 ``occurred_at``，并拦下超出可表示范围的时间。
+
+    契约要求「不带时区」返回 **400**，因此这个判断必须在服务层
+    （pydantic 的校验失败统一是 422）。
+
+    **越界陷阱**：UTC 换算可能溢出 ``datetime`` 的可表示范围，例如
+    ``0001-01-01T00:00:00+08:00`` 换算后落到公元 0 年、``9999-12-31T23:59:59-08:00``
+    换算后落到 10000 年。若不拦截，``astimezone()`` 会抛 ``OverflowError``，
+    在真实服务上表现为 **HTTP 500**。这里把它转成明确的 400。
+    """
     if value is None:
         return None
     if isinstance(value, str):
@@ -158,7 +167,13 @@ def _require_timezone(value: str | datetime | None) -> str | None:
         raise InvalidOccurredAtError(
             "occurred_at 必须带时区（例如 2026-11-07T10:00:00+08:00 或 ...Z）"
         )
-    return value.astimezone(timezone.utc).strftime(config.UTC_FORMAT)
+    try:
+        return value.astimezone(timezone.utc).strftime(config.UTC_FORMAT)
+    except (OverflowError, OSError, ValueError) as exc:
+        raise InvalidOccurredAtError(
+            "occurred_at 换算到 UTC 后超出可表示范围"
+            f"（{value.isoformat()}；支持范围约为 0001-01-01T00:00:00Z ~ 9999-12-31T23:59:59Z）"
+        ) from exc
 
 
 def get_experience(conn: sqlite3.Connection, experience_id: str) -> dict[str, Any] | None:

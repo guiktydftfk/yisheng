@@ -30,3 +30,10 @@ test_tmp_x/
 .pytest_collect.txt
 .pytest_last_run.txt
 yisheng-phase1-github.zip
+_publish/
+.tooling/
+.bench_tmp/
+backups/
+
+# 本地临时凭据（推送后即删）
+.gh_token

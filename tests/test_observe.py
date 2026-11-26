@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import uuid
 
+from yisheng import config
+
 
 def test_observe_basic(client):
     r = client.post("/observe", json={"content": "第一次经历"})
@@ -103,7 +105,7 @@ def test_health(client):
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert body["schema_version"] == 1
+    assert body["schema_version"] == config.SCHEMA_VERSION
     # 默认不做写入探测 → 无法判断可写性，必须是 null，不能伪装成 true
     assert body["db_writable"] is None
     assert body["db_write_status"] == "unknown"

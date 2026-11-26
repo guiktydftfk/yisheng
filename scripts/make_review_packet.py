@@ -201,7 +201,7 @@ HEADER = """# 交叉验证请求：忆生（Living Memory）Phase 1 实现审查
 | `content_sha256` | 存内容哈希，用于防篡改 |
 | 监听地址 | 只允许 `127.0.0.1` |
 | `occurred_at` 无时区 | 必须返回 **400**（不是 422） |
-| 表集合 | 必须**恰好**是 `{experiences, schema_version}` —— 新增表即契约变更 |
+| 表集合 | 必须**恰好**是 `{experiences, schema_version, interpretations, interpretation_heads}`（Phase 2）—— 新增表即契约变更 |
 | SQL 位置 | 业务数据 SQL 只允许出现在 `db/repository.py` |
 
 ---

@@ -49,13 +49,22 @@ FILE_LAYER = {
     "test_observe.py": "api",
     "test_validation.py": "api",
     "test_metadata_raw.py": "api",
+    "test_metadata_limit.py": "api",
+    "test_extreme_time.py": "api",
     "test_health.py": "api",
     "test_cursor_bounds.py": "api",
     "test_scenarios.py": "api",
     "test_integrity.py": "integrity",
     "test_sequence_autoincrement.py": "sqlite",
     "test_persistence.py": "sqlite",
+    "test_backup.py": "sqlite",
     "test_schema_contract.py": "contract",
+    "test_phase2_migration.py": "sqlite",
+    "test_phase2_interpretation.py": "api",
+    "test_phase2_contract.py": "contract",
+    "test_phase2b_llm_prep.py": "api",
+    "test_eval_harness.py": "static",
+    "test_phase1_contract_frozen.py": "contract",
 }
 
 

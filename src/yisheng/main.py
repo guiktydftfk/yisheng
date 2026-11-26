@@ -35,8 +35,9 @@ def create_app() -> FastAPI:
         title=config.APP_NAME,
         version=__version__,
         description=(
-            "忆生 (Living Memory) Phase 1 — Experience Stream。\n\n"
-            "纯粹的原始经历记录系统：append-only、不可修改、不含任何认知功能。"
+            "忆生 (Living Memory) — Phase 1 Experience Stream + Phase 2 Experience Interpretation。\n\n"
+            "Phase 1：原始经历 append-only、不可修改。\n"
+            "Phase 2：解释逐版本追加、永不覆盖；当前解释是一个可变的指针，历史全部保留。"
         ),
         lifespan=lifespan,
     )

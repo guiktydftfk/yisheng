@@ -13,16 +13,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .. import config
-
-
-def _normalize_ts(value: datetime) -> str:
-    """把带时区的 datetime 归一化为契约 4 的 UTC 文本格式。"""
-    return value.astimezone(timezone.utc).strftime(config.UTC_FORMAT)
 
 
 class ObserveRequest(BaseModel):
@@ -34,12 +29,14 @@ class ObserveRequest(BaseModel):
     source: str | None = Field(None, max_length=config.MAX_SOURCE_CHARS)
     context: str | None = Field(None, max_length=config.MAX_CONTEXT_CHARS)
     outcome: str | None = Field(None, max_length=config.MAX_OUTCOME_CHARS)
+
+    # occurred_at 只做「能不能解析成带时区的时间」这一层；
+    # 时区归一化与越界判断放在服务层，因为契约要求这些情形返回 **400** 而不是 422。
     occurred_at: datetime | None = None
 
-    # 契约：metadata 只作为**原始字符串**存储。
-    # 服务端不解析、不校验内部结构、不建索引 —— 即使它看起来像 JSON 也只当文本。
-    # 因此这里必须是 str，而不是 dict；传对象会被 422 拒绝（不提供"自动识别"）。
-    metadata: str | None = None
+    # 契约：metadata 只作为**原始字符串**存储，服务端不解析、不校验内部结构。
+    # 长度必须有上限：否则它会绕过 content 的上限，成为灌数据的后门。
+    metadata: str | None = Field(None, max_length=config.MAX_METADATA_CHARS)
 
     @field_validator("content")
     @classmethod
@@ -47,20 +44,6 @@ class ObserveRequest(BaseModel):
         if not v.strip():
             raise ValueError("content 不能为空或纯空白")
         return v
-
-    @field_validator("occurred_at")
-    @classmethod
-    def _occurred_at_has_tz(cls, v: datetime | None) -> str | None:
-        """带时区则归一化为 UTC；**不带时区原样留下**，交由服务层判 400。
-
-        为什么不在 validator 里直接报错：pydantic 的校验失败统一是 422，
-        而契约要求「不带时区」明确返回 400。所以这个判断被刻意放在服务层。
-        """
-        if v is None:
-            return None
-        if v.tzinfo is None or v.utcoffset() is None:
-            return v  # type: ignore[return-value]  # 服务层会拒绝它
-        return _normalize_ts(v)
 
 
 class ObserveResponse(BaseModel):

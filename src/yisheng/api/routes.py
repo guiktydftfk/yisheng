@@ -1,12 +1,21 @@
-"""Phase 1 的四个端点。
+"""忆生的业务端点。
+
+Phase 1（经历）4 条：
+    POST /observe · GET /experiences · GET /experiences/{id} · GET /health
+
+Phase 2（解释）4 条：
+    POST /interpretations · GET /interpretations/{id}
+    GET /experiences/{id}/interpretation（当前解释）
+    GET /experiences/{id}/interpretations（全部历史）
 
 明确**不实现**（任何加进来的都是契约变更）：
   ❌ DELETE /experiences/{id}
   ❌ PUT / PATCH /experiences/{id}
-  ❌ 任何搜索、语义查询、关联接口
-  ❌ 任何 summarization / reflection / belief 端点
+  ❌ PUT / PATCH / DELETE /interpretations/{id}
+  ❌ 任何搜索、语义查询、跨经历关联、整合、信念接口
+  ❌ 任何"自动/隐式"生成解释的行为（只有显式 POST 才会写解释）
 
-端点数量固定为 4。`/health` 的 `probe` 是**查询参数**，不是新端点。
+端点数量固定为 8。`/health` 的 `probe` 是**查询参数**，不是新端点。
 """
 
 from __future__ import annotations
@@ -21,13 +30,25 @@ from ..models import (
     Experience,
     ExperiencePage,
     HealthResponse,
+    InterpretRequest,
+    Interpretation,
+    InterpretationPage,
+    InterpretationResponse,
     ObserveRequest,
     ObserveResponse,
 )
-from ..services import experience_service
+from ..services import experience_service, interpretation_service
 from .deps import get_conn
 
 router = APIRouter()
+
+
+def _require_uuid(value: str, label: str = "id") -> None:
+    """把「不是合法 UUID」明确映射为 400，而不是让它掉进 404 或 500。"""
+    try:
+        uuid.UUID(value)
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=f"{label} 不是合法的 UUID") from exc
 
 
 @router.post("/observe", response_model=ObserveResponse, status_code=201)
@@ -95,15 +116,99 @@ def health(
     return HealthResponse(**experience_service.health(conn, probe_write=probe_write))
 
 
+# ---------------------------------------------------------------------------
+# Phase 2：解释（只读原始经历，只追加解释）
+# ---------------------------------------------------------------------------
+
+@router.post("/interpretations", response_model=InterpretationResponse, status_code=201)
+def create_interpretation(
+    payload: InterpretRequest,
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> InterpretationResponse:
+    """为一条原始经历生成一个**新的解释版本**，并把它设为当前解释。
+
+    * ``generator_kind="rule"``：内置规则生成（确定性），不接受外来正文；
+    * ``generator_kind="manual"``：由调用方给出正文。
+
+    旧版本不会被覆盖：历史全部保留，只有「当前指针」前进一格。
+    """
+    _require_uuid(payload.experience_id, "experience_id")
+    result = interpretation_service.create_interpretation(
+        conn,
+        experience_id=payload.experience_id,
+        generator_kind=payload.generator_kind,
+        content=payload.content,
+        generator_params=payload.generator_params,
+    )
+    return InterpretationResponse(**result)
+
+
+@router.get("/interpretations/{interpretation_id}", response_model=Interpretation)
+def get_interpretation(
+    interpretation_id: str,
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> Interpretation:
+    """按永久 ID 取一条解释（含全文与三个派生状态）。"""
+    _require_uuid(interpretation_id)
+    row = interpretation_service.get_interpretation(conn, interpretation_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="解释不存在")
+    return Interpretation(**row)
+
+
+@router.get(
+    "/experiences/{experience_id}/interpretation",
+    response_model=Interpretation,
+)
+def get_current_interpretation(
+    experience_id: str,
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> Interpretation:
+    """取某条经历**当前**的解释（没有则为 404）。"""
+    _require_uuid(experience_id, "experience_id")
+    row = interpretation_service.get_current(conn, experience_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="该经历还没有解释")
+    return Interpretation(**row)
+
+
+@router.get(
+    "/experiences/{experience_id}/interpretations",
+    response_model=InterpretationPage,
+)
+def list_interpretations(
+    experience_id: str,
+    limit: int = Query(config.DEFAULT_PAGE_LIMIT),
+    cursor: str | None = Query(None),
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> InterpretationPage:
+    """按 ``sequence DESC`` 键集分页列出某条经历的全部解释历史。"""
+    _require_uuid(experience_id, "experience_id")
+    page = interpretation_service.list_interpretations(
+        conn, experience_id=experience_id, limit=limit, cursor=cursor
+    )
+    return InterpretationPage(**page)
+
+
 # 显式拒绝修改类动作：语义上给出 405，而不是让路由落到 404 或 500。
-# 注意：这只保护**业务接口**；外部程序直接改 SQLite 文件不在 Phase 1 保护范围内。
+# 注意：这只保护**业务接口**；外部程序直接改 SQLite 文件不在保护范围内。
 @router.delete("/experiences/{experience_id}")
 @router.put("/experiences/{experience_id}")
 @router.patch("/experiences/{experience_id}")
 def _forbidden_modification(experience_id: str) -> None:  # noqa: ARG001
     raise HTTPException(
         status_code=405,
-        detail="Phase 1 是 append-only 记录系统：原始经历不可修改、不可删除。",
+        detail="原始经历是 append-only：不可修改、不可删除。",
+    )
+
+
+@router.delete("/interpretations/{interpretation_id}")
+@router.put("/interpretations/{interpretation_id}")
+@router.patch("/interpretations/{interpretation_id}")
+def _forbidden_interpretation_modification(interpretation_id: str) -> None:  # noqa: ARG001
+    raise HTTPException(
+        status_code=405,
+        detail="解释是 append-only：要换一种解释请再 POST 一次，旧版本会保留。",
     )
 
 

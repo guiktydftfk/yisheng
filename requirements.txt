@@ -1,4 +1,7 @@
+# -*- coding: utf-8 -*-
 # 忆生 Phase 1 运行时依赖
+# 首行 coding 声明是必要的：本文件含中文注释，pip 在非 UTF-8 区域设置（如 Windows
+# 中文版的 cp936）下读取 -r 文件时会先按本地编码解码，缺声明会直接 UnicodeDecodeError。
 fastapi>=0.110
 uvicorn>=0.27
 pydantic>=2.5

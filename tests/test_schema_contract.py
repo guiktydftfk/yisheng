@@ -1,4 +1,4 @@
-﻿"""契约测试（验收 1-7）。
+"""契约测试（验收 1-7）。
 
 验收要求：
   ① 原始经历的 ID 永久稳定，任何后续模块都可以引用
@@ -298,14 +298,27 @@ def test_schema_has_no_cognitive_columns(conn):
 
 
 def test_no_cognitive_endpoints(client):
-    """⑥ OpenAPI 中不得出现解释 / 搜索 / 关联 / 反思类端点。"""
+    """⑥ OpenAPI 里的业务端点必须恰好是已批准的 8 条（Phase 1 四条 + Phase 2 四条）。"""
     paths = set(client.get("/openapi.json").json()["paths"])
-    assert paths == {"/observe", "/experiences", "/experiences/{experience_id}", "/health"}
+    assert paths == {
+        # Phase 1
+        "/observe",
+        "/experiences",
+        "/experiences/{experience_id}",
+        "/health",
+        # Phase 2
+        "/interpretations",
+        "/interpretations/{interpretation_id}",
+        "/experiences/{experience_id}/interpretation",
+        "/experiences/{experience_id}/interpretations",
+    }
 
-    forbidden = ("search", "semantic", "relate", "associate", "summar", "reflect",
-                 "belief", "cognit", "embed", "interpret", "consolidat", "memor")
+    # 仍然禁止的：检索、跨经历关联、反思、信念、认知、向量、整合。
+    # 注意 "interpret" 已不再是禁词 —— 它现在是 Phase 2 的合法能力。
+    forbidden = ("search", "semantic", "relate", "associate", "reflect",
+                 "belief", "cognit", "embed", "consolidat", "memor")
     offenders = [p for p in paths if any(t in p.lower() for t in forbidden)]
-    assert not offenders, f"出现了认知类端点: {offenders}"
+    assert not offenders, f"出现了越界端点: {offenders}"
 
 
 def test_empty_database_has_no_derived_data(conn):
@@ -340,12 +353,12 @@ def test_wal_enabled(conn):
 
 def test_schema_version_recorded(conn):
     rows = conn.execute("SELECT version FROM schema_version").fetchall()
-    assert [r["version"] for r in rows] == [1]
+    assert [r["version"] for r in rows] == [config.SCHEMA_VERSION]
 
 
 def test_migrations_idempotent(conn):
     v = apply_migrations(conn)
-    assert v == 1
+    assert v == config.SCHEMA_VERSION
     rows = conn.execute("SELECT COUNT(*) AS n FROM schema_version").fetchone()["n"]
     assert rows == 1
 
