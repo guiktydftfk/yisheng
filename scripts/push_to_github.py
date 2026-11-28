@@ -294,12 +294,13 @@ def push(token: str, repo: str, private: bool, branch: str, tree: dict[str, byte
 
     # 4) commit
     message = (
-        "忆生：Phase 1 冻结 + Phase 2 实现（经历解释 / 本地 LLM / 评估体系）\n\n"
-        "- Phase 1：Experience Stream（append-only、哈希可验、4 端点、已冻结）\n"
-        "- Phase 2：解释层（rule / manual / llm）、schema v3、分级保真、可插拔 Provider\n"
-        "- 结构化解释 interp-1：facts 带逐字引文与码点偏移、推断与事实分离、时间确定性解析\n"
-        "- 评估：15 合成案例 + 6 篇穷举标注（精确率 90.4%、召回 29.9%、推测混入 0）\n"
-        "- 测试 389 项全绿；真实语料与运行数据库不入库"
+        "忆生：Phase 2 关闭 · Phase 2.5 再提取 · Walking Skeleton · 总体架构 v1\n\n"
+        "- Phase 1：Experience Stream（append-only、哈希可验、4 端点，已冻结）\n"
+        "- Phase 2：解释层（rule/manual/llm）、schema v3、分级保真、可插拔 Provider\n"
+        "- Phase 2.5：离线再提取（覆盖率驱动切窗），召回平均 +16.4pp（7 篇全文 gold）\n"
+        "- Walking Skeleton：任务队列 / 元记忆事件 / 带出处的读路径（CLI）\n"
+        "- 总体架构 v1：A/B/C 三层、模块边界、数据模型草案、路线冻结与变更控制\n"
+        "- 测试 431 项全绿；真实语料与运行数据库不入库"
     )
     payload = {"message": message, "tree": tree_resp["sha"], "parents": parents}
     status, commit = api("POST", f"{API}/repos/{owner}/{repo}/git/commits", token, payload)
