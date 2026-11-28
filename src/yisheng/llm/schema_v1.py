@@ -23,6 +23,43 @@ from ..errors import ModelOutputInvalidError
 
 SCHEMA_ID = config.INTERPRETATION_SCHEMA_ID
 
+# ---------------------------------------------------------------- 单一真相源（D-009）
+#
+# prompt 里的 JSON 结构、校验器、测试都从这里取字段名。
+# 论文建议 5：schema 与 prompt 各写一份，冲突会掉 5–45 点（`2608.08254`）。
+SCHEMA_FIELDS: tuple[str, ...] = ("schema", "facts", "inferences", "entities", "events", "time", "unknowns")
+ITEM_FIELDS: dict[str, tuple[str, ...]] = {
+    "facts": ("text", "quotes"),
+    "inferences": ("text", "basis", "confidence"),
+    "entities": ("name", "type", "quotes"),
+    "events": ("what", "when", "quotes"),
+}
+
+# D-010（借自论文建议 3）：unknown 用**原因码**，而不是自由文本。
+UNKNOWN_REASONS: tuple[str, ...] = (
+    "not_in_source",           # 原文根本没写
+    "underspecified",          # 原文太含糊
+    "conflicting_source",      # 原文自相矛盾
+    "inference_only",          # 只有推测，没有原文支持
+    "stale",                   # 与更新的经历冲突
+    "unresolvable_reference",  # 指代不明（"她""那边"）
+    "unanchored_time",         # 相对时间没有锚点
+    "ambiguous_span",          # 引文在原文出现多次，指哪处不明
+)
+
+
+def schema_skeleton() -> dict[str, Any]:
+    """生成给 prompt 用的 JSON 骨架 —— 与校验器同源。"""
+    return {
+        "schema": SCHEMA_ID,
+        "facts": [{"text": "…", "quotes": ["原文中的逐字片段"]}],
+        "inferences": [{"text": "…", "basis": ["原文中的逐字片段"], "confidence": "low|medium|high"}],
+        "entities": [{"name": "…", "type": "person|place|object|org|other", "quotes": ["…"]}],
+        "events": [{"what": "…", "when": "…", "quotes": ["…"]}],
+        "time": {"raw": "原文中的时间说法", "resolved": None},
+        "unknowns": [{"reason": "not_in_source", "field": "facts[0].time", "detail": "…"}],
+    }
+
 # 单条解释里各类条目的上限（防止模型刷屏 / 输出爆炸）
 MAX_ITEMS = 100
 # 单条引文长度上限（字符）
@@ -124,6 +161,10 @@ def _locate(original: str, window_start: int, window_end: int, quote: str) -> di
       2. 不中则尝试**边缘修复**（去首尾标点/空白、去开头标签）；
       3. 修复命中的，存的是**原文片段**，并标 ``repaired: true`` 与所用规则；
       4. 全部不中 → 整条输出无效（内部改写不放过）。
+
+    **唯一性（D-008，2026-11-26）**：同一片段在窗口内出现多次时，位置虽然对得上，
+    但"指哪一处"是猜的——这是"位置对了却指错人"的最隐蔽错误。
+    默认要求唯一；不唯一则抛错，由 D-006 的分级保真把这一条丢弃。
     """
     for rule, candidate in _repair_variants(quote):
         if rule != "exact" and len(candidate) < MIN_REPAIRED_CHARS:
@@ -134,6 +175,12 @@ def _locate(original: str, window_start: int, window_end: int, quote: str) -> di
         end = pos + len(candidate)
         if original[pos:end] != candidate:  # 双保险
             continue
+        if config.LLM_REQUIRE_UNIQUE_SPAN:
+            occurrences = original.count(candidate, window_start, window_end)
+            if occurrences > 1:
+                raise ModelOutputInvalidError(
+                    f"引文在原文中出现 {occurrences} 次，无法确定指向哪一处：{candidate[:40]!r}"
+                )
         evidence: dict[str, Any] = {"start": pos, "end": end, "quote": candidate}
         if rule != "exact":
             evidence["repaired"] = True
@@ -147,6 +194,31 @@ def _locate(original: str, window_start: int, window_end: int, quote: str) -> di
 
 def _evidence(items: list[str], original: str, window_start: int, window_end: int) -> list[dict[str, Any]]:
     return [_locate(original, window_start, window_end, q) for q in items]
+
+
+def _normalize_unknown(item: Any, where: str) -> Any:
+    """unknown 支持两种形态（向后兼容）：
+
+    * 旧式字符串：``"信息不足：…"`` —— 原样保留，不做原因归类；
+    * 新式对象：``{"reason": "...", "field": "...", "detail": "..."}`` —— reason 必须合法。
+    """
+    if isinstance(item, str):
+        return _require_text(item, where)
+    if isinstance(item, dict):
+        reason = item.get("reason")
+        if reason not in UNKNOWN_REASONS:
+            raise ModelOutputInvalidError(
+                f"{where}.reason 必须是 {UNKNOWN_REASONS} 之一（收到 {reason!r}）"
+            )
+        normalized: dict[str, Any] = {"reason": reason}
+        field_name = item.get("field")
+        if isinstance(field_name, str) and field_name.strip():
+            normalized["field"] = field_name.strip()
+        detail = item.get("detail")
+        if isinstance(detail, str) and detail.strip():
+            normalized["detail"] = detail.strip()
+        return normalized
+    raise ModelOutputInvalidError(f"{where} 必须是字符串或带 reason 的对象")
 
 
 def _list_field(payload: dict[str, Any], name: str) -> list[Any]:
@@ -302,9 +374,9 @@ def normalize_detailed(
         raise ModelOutputInvalidError("time 必须是对象或 null")
     time_info = _normalize_time(time_info)
 
-    unknowns: list[str] = []
+    unknowns: list[Any] = []
     for idx, item in enumerate(_list_field(payload, "unknowns")):
-        unknowns.append(_require_text(item, f"unknowns[{idx}]"))
+        unknowns.append(_normalize_unknown(item, f"unknowns[{idx}]"))
 
     drop_ratio = (dropped_items / total_items) if total_items else 0.0
     if total_items and drop_ratio > max_drop_ratio:
@@ -315,6 +387,11 @@ def normalize_detailed(
         )
 
     if not facts and not inferences and not unknowns:
+        if dropped_items:
+            first = reasons[0] if reasons else "（无细节）"
+            raise ModelOutputInvalidError(
+                f"{dropped_items}/{total_items} 条内容全部无法核验：{first}"
+            )
         raise ModelOutputInvalidError(
             "facts / inferences / unknowns 全为空：模型既没解释也没说明信息不足"
         )
@@ -387,12 +464,16 @@ __all__ = [
     "FIDELITY_DEGRADED",
     "FIDELITY_REPAIRED",
     "FIDELITY_VERIFIED",
+    "ITEM_FIELDS",
     "MAX_ITEMS",
     "MAX_QUOTE_CHARS",
     "MIN_REPAIRED_CHARS",
+    "SCHEMA_FIELDS",
     "SCHEMA_ID",
+    "UNKNOWN_REASONS",
     "normalize",
     "normalize_detailed",
     "parse_json_object",
     "repair_summary",
+    "schema_skeleton",
 ]

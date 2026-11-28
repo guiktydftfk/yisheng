@@ -26,7 +26,7 @@ from ..errors import (
     ModelOutputTooLargeError,
     ModelUnavailableError,
 )
-from ..llm import prompt, schema_v1, time_resolver
+from ..llm import logic_lint, prompt, schema_v1, time_resolver
 from ..llm.provider import build_default_provider
 from .experience_service import decode_cursor, encode_cursor, validate_limit, verify_row_integrity
 
@@ -76,6 +76,8 @@ def create_interpretation(
     content: str | None = None,
     generator_params: str | None = None,
     provider: Any = None,
+    server_meta: dict[str, Any] | None = None,
+    window: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
     """为一条原始经历生成一个新的解释版本，并把它设为当前解释。
 
@@ -93,6 +95,7 @@ def create_interpretation(
             experience_id=experience_id,
             generator_params=generator_params,
             provider=provider,
+            window=window,
         )
     return _create_rule_or_manual(
         conn,
@@ -100,6 +103,7 @@ def create_interpretation(
         generator_kind=generator_kind,
         content=content,
         generator_params=generator_params,
+        server_meta=server_meta,
     )
 
 
@@ -110,6 +114,7 @@ def _create_rule_or_manual(
     generator_kind: str,
     content: str | None,
     generator_params: str | None,
+    server_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     with repository.transaction(conn):
         experience = repository.get_experience(conn, experience_id)
@@ -140,6 +145,9 @@ def _create_rule_or_manual(
             generator_kind=generator_kind,
             generator_version=generator_version,
             generator_params=params,
+            generator_meta=json.dumps(server_meta, ensure_ascii=False, sort_keys=True)
+            if server_meta
+            else "{}",
         )
         repository.set_interpretation_head(
             conn,
@@ -163,6 +171,7 @@ def _create_llm_interpretation(
     experience_id: str,
     generator_params: str | None,
     provider: Any,
+    window: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
     """本地模型路径：生成在事务外，写库在事务内且再校验一次原文哈希。"""
     engine = provider if provider is not None else build_default_provider()
@@ -185,9 +194,20 @@ def _create_llm_interpretation(
     declared_limit = getattr(capabilities, "max_input_chars", None)
     if isinstance(declared_limit, int) and declared_limit > 0:
         input_limit = min(input_limit, declared_limit)
-    window_end = min(len(original), max(1, input_limit))
-    window_text = original[:window_end]
-    input_mode = "full" if window_end >= len(original) else "slice"
+
+    if window is not None:
+        # P2.5 离线再提取：显式窗口（调用方保证不超过 input_limit）
+        window_start = max(0, int(window[0]))
+        window_end = min(len(original), int(window[1]))
+        if window_end <= window_start:
+            raise ValueError(f"非法窗口: {window}")
+        window_text = original[window_start:window_end]
+        input_mode = "slice"
+    else:
+        window_start = 0
+        window_end = min(len(original), max(1, input_limit))
+        window_text = original[:window_end]
+        input_mode = "full" if window_end >= len(original) else "slice"
     input_sha = repository.sha256_of(window_text)
 
     request = prompt.build_request(window_text)
@@ -197,7 +217,7 @@ def _create_llm_interpretation(
     normalized, fidelity = schema_v1.normalize_detailed(
         payload,
         original=original,
-        window_start=0,
+        window_start=window_start,
         window_end=window_end,
     )
     # D11/D12：相对时间与季节由服务端确定性解析（"上周三"以 recorded_at 为锚点）
@@ -236,7 +256,7 @@ def _create_llm_interpretation(
             "max_tokens": request.max_tokens,
         },
         "input_mode": input_mode,
-        "input_range": [0, window_end],
+        "input_range": [window_start, window_end],
         "input_sha256": input_sha,
         "experience_sha256": experience_sha,
         "latency_ms": int(getattr(result, "latency_ms", 0)),
@@ -249,6 +269,8 @@ def _create_llm_interpretation(
         "total_items": fidelity["total_items"],
         "drop_ratio": fidelity["drop_ratio"],
         "drop_reasons": fidelity["reasons"],
+        # 逻辑 lint：数字/否定是否被抄错（只观测，不拦截——它有已知误报）
+        "logic_lint_violations": len(logic_lint.lint_content(normalized)),
     }
     generator_meta = json.dumps(meta, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     if len(generator_meta) > config.MAX_GENERATOR_META_CHARS:

@@ -16,11 +16,21 @@ from __future__ import annotations
 import json
 
 from .. import config
+from . import schema_v1
 from .provider import LLMRequest
 
 OPEN_TAG = "<<<EXPERIENCE>>>"
 CLOSE_TAG = "<<<END_EXPERIENCE>>>"
 _REDACTED = "[原文中出现的分隔符已移除]"
+
+
+def _structure_block() -> str:
+    """从 ``schema_v1.schema_skeleton()`` 生成结构说明。
+
+    单一真相源（D-009）：prompt 与校验器不再各写一份字段定义，
+    避免"改了 schema 忘了改 prompt"（论文 `2608.08254`：冲突掉 5–45 点）。
+    """
+    return json.dumps(schema_v1.schema_skeleton(), ensure_ascii=False, indent=2)
 
 SYSTEM_PROMPT = f"""你是「忆生」项目的经历解释器。你的工作是对**一段已经发生的经历原文**给出结构化解释。
 
@@ -39,8 +49,10 @@ SYSTEM_PROMPT = f"""你是「忆生」项目的经历解释器。你的工作是
 6. **如果一句话你没法逐字抄下来，就不要把它写成 fact** —— 改写成 `inferences` 或写进 `unknowns`。
 7. 严格区分：`facts` 是原文明确说出的；`inferences` 是你的推测，必须给 `basis`（引文）与 `confidence`。
    自己的状态（"我很累"）算 fact；对他人的判断（"他很累"）算 inference。
-8. 信息不足时写进 `unknowns`。但"信息不足"只能用于原文确实没写的部分——
-   原文写了"下午三点"，就不能说"无法确定时间"。
+8. 信息不足时写进 `unknowns`，**每条带一个原因码** `reason`：
+   `not_in_source`（原文没写）/ `underspecified`（太含糊）/ `conflicting_source`（自相矛盾）/
+   `inference_only`（只有推测）/ `unresolvable_reference`（指代不明）/ `unanchored_time`（相对时间没锚点）。
+   但"信息不足"只能用于原文确实没写的部分——原文写了"下午三点"，就不能说"无法确定时间"。
 9. 不要引入原文没有的时间、地点、人物、数字。`time.resolved` 只在能确定时填，否则 null；
    相对时间（"上周三"）原样写进 `raw` 即可，服务端会自己算。
 
@@ -54,16 +66,8 @@ SYSTEM_PROMPT = f"""你是「忆生」项目的经历解释器。你的工作是
   "entities": [], "events": [], "time": {{"raw": "昨天下午", "resolved": null}},
   "unknowns": []}}
 
-输出 JSON 结构（字段名固定）：
-{{
-  "schema": "{config.INTERPRETATION_SCHEMA_ID}",
-  "facts":       [{{"text": "…", "quotes": ["原文中的逐字片段"]}}],
-  "inferences":  [{{"text": "…", "basis": ["原文中的逐字片段"], "confidence": "low|medium|high"}}],
-  "entities":    [{{"name": "…", "type": "person|place|object|org|other", "quotes": ["…"]}}],
-  "events":      [{{"what": "…", "when": "…", "quotes": ["…"]}}],
-  "time":        {{"raw": "原文中的时间说法", "resolved": null}},
-  "unknowns":    ["信息不足：…"]
-}}
+输出 JSON 结构（字段名固定，与校验器同源生成）：
+{_structure_block()}
 """
 
 

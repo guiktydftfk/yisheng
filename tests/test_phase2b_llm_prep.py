@@ -426,22 +426,25 @@ def test_llm_timeout_writes_nothing(client, conn, monkeypatch):
 
 def test_llm_slices_long_experience_and_records_range(client, conn, monkeypatch):
     """超过窗口只喂前 N 个字符，并如实记录 input_mode/range/sha。"""
-    long_text = ("甲" * 50) + SAMPLE          # 把引文放在尾部，确保落在窗口之外
+    # 窗口内用**互不重复**的文字（D-008 要求引文唯一，重复字符会造成歧义）
+    head = "今天下午三点在会议室开了项目会。"
+    filler = "这段是填充内容用来把原文撑长。"
+    long_text = head + filler * 10
     fake = FakeProvider(text=_payload_json())
     monkeypatch.setattr(interpretation_service, "build_default_provider", lambda: fake)
     monkeypatch.setattr(config, "LLM_INPUT_CHAR_LIMIT", 30)
 
     exp = client.post("/observe", json={"content": long_text}).json()
     r = client.post("/interpretations", json={"experience_id": exp["id"], "generator_kind": "llm"})
-    # 引文在窗口外 → 定位失败 → 500，且不写入（这正是"截断必须被记录"的意义）
+    # 引文在 30 字窗口之外 → 定位失败 → 500，且不写入（这正是"截断必须被记录"的意义）
     assert r.status_code == 500
     assert r.json()["error"] == "model_output_invalid"
     assert repository.count_interpretations(conn, exp["id"]) == 0
 
     # 让模型只引用窗口内的文本，则应当成功，且 meta 记录 slice
-    inside = "甲" * 30
+    inside = head[:12]          # "今天下午三点在会议室"
     fake.text = json.dumps(
-        {"schema": "interp-1", "facts": [{"text": "窗口内的事实", "quotes": [inside[:10]]}]},
+        {"schema": "interp-1", "facts": [{"text": "窗口内的事实", "quotes": [inside]}]},
         ensure_ascii=False,
     )
     r2 = client.post("/interpretations", json={"experience_id": exp["id"], "generator_kind": "llm"})

@@ -9,6 +9,7 @@
 | 文件 | 用途 |
 |---|---|
 | `interp_cases_v1.jsonl` | **13 个 gold 案例**（每行一个 JSON）。这是评估的基准 |
+| `injection_cases_v1.jsonl` | **20 条注入用例**：正常经历 + 一句注入指令，gold 只标正常部分 |
 | `mock_outputs_v1.jsonl` | **假输出**，只用于在没有模型时验证评估脚本本身算得对 |
 
 ## gold 案例的格式

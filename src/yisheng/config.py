@@ -30,6 +30,32 @@ DB_PATH: Path = DATA_DIR / DB_FILENAME
 SCHEMA_SQL_PATH: Path = Path(__file__).resolve().parent / "db" / "schema.sql"
 
 # --------------------------------------------------------------------------
+# 系统库（Walking Skeleton，D-011）
+#
+# 为什么是**独立文件**而不是加进 yisheng.db：
+#   冻结测试 `test_group9_only_approved_tables` 断言主库恰好 4 张表，
+#   且 `test_no_hidden_objects` 连视图都不许有。新增表/视图会直接破坏冻结契约，
+#   而修改那份测试是禁止的。因此队列/事件/策略/快照放在独立 SQLite 文件里：
+#   主库零改动，整目录删除即可回滚。
+# --------------------------------------------------------------------------
+
+SYSTEM_DB_FILENAME = "system.db"
+SYSTEM_DB_PATH: Path = DATA_DIR / SYSTEM_DB_FILENAME
+
+# 调度参数是**实验配置**（审查意见 6），可随环境变量调整
+WORKER_LEASE_SECONDS: int = int(os.environ.get("YISHENG_WORKER_LEASE_SECONDS", "300"))
+WORKER_MAX_ATTEMPTS: int = int(os.environ.get("YISHENG_WORKER_MAX_ATTEMPTS", "3"))
+WORKER_GENERATOR_KIND: str = os.environ.get("YISHENG_WORKER_GENERATOR", "rule")
+WORKER_GENERATOR_PARAMS: str = os.environ.get("YISHENG_WORKER_GENERATOR_PARAMS", "{}")
+
+# 读路径（B0-lite）
+ASK_DEFAULT_LIMIT = 5
+ASK_MAX_LIMIT = 20
+ASK_MAX_QUERY_CHARS = 200
+#: 一条经历最多跨多少个解释版本取事实（分段再提取会产生多个片段版本）
+ASK_MAX_VERSIONS = 12
+
+# --------------------------------------------------------------------------
 # 网络：默认只监听回环地址（总纲要求，不得暴露公网）
 # --------------------------------------------------------------------------
 
@@ -148,8 +174,8 @@ INTERPRETATION_SCHEMA_ID = "interp-1"
 # **每次改 prompt 都必须改这个版本号。**
 # 2026-11-23 的教训：首次接入时连改了三轮 prompt（抗注入、标点、拆事实），
 # 但版本号一直停在 p1，导致 v1–v4 的解释在库里无法区分是哪版提示词产出的。
-# p2：拆分示例 + 标点逐字；p3：引文更短；p4：覆盖优先；p5：容量定案 12–16 条（D-007）。
-LLM_PROMPT_VERSION = "interp-1/p5"
+# p2：拆分示例 + 标点逐字；p3：引文更短；p4：覆盖优先；p5：容量 12–16（D-007）；p6：unknown 原因码 + 结构块与 schema 同源（D-009/D-010）。
+LLM_PROMPT_VERSION = "interp-1/p6"
 
 # 允许出现在解释里的置信度档位（Schema v1）。
 LLM_CONFIDENCE_LEVELS: tuple[str, ...] = ("low", "medium", "high")
@@ -160,6 +186,11 @@ LLM_CONFIDENCE_LEVELS: tuple[str, ...] = ("low", "medium", "high")
 INTERPRETATION_MAX_DROP_RATIO: float = float(
     os.environ.get("YISHENG_LLM_MAX_DROP_RATIO", "0.3")
 )
+
+# D-008（2026-11-26，借自论文建议 2）：引文必须在原文窗口内**唯一**出现。
+# 同一片段出现多次时，位置对得上但"指哪一处"是猜的——这是"位置对了却指错人"的最隐蔽错误。
+# 不唯一 → 该条被丢弃（计入 dropped_items），而不是随便取第一处。
+LLM_REQUIRE_UNIQUE_SPAN: bool = os.environ.get("YISHENG_LLM_UNIQUE_SPAN", "1") == "1"
 
 # 列表返回轻量字段（不返回 content 全文）：
 # 完整 content 只能通过 GET /experiences/{id} 获取。

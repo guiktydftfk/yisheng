@@ -43,7 +43,7 @@ from yisheng.errors import (  # noqa: E402
     ModelTimeoutError,
     ModelUnavailableError,
 )
-from yisheng.llm import prompt, schema_v1  # noqa: E402
+from yisheng.llm import logic_lint, prompt, schema_v1  # noqa: E402
 from yisheng.llm.provider import build_default_provider  # noqa: E402
 from yisheng.services.interpretation_service import rule_interpret  # noqa: E402
 
@@ -141,6 +141,11 @@ class CaseResult:
     latency_ms: int | None = None
     expect_unknowns: bool = False
     gold_partial: bool = False
+    # 证据质量（D-008/D-010 起）：引文总数 / 被丢弃数 / 边缘修复数
+    total_items: int = 0
+    dropped_items: int = 0
+    repaired_count: int = 0
+    logic_violations: int = 0
 
     @property
     def precision(self) -> float | None:
@@ -155,6 +160,17 @@ class CaseResult:
         """宽松覆盖：gold 是否被任意模型引文覆盖（允许多对一）。"""
         return self.covered_loose / self.gold_facts if self.gold_facts else None
 
+    @property
+    def locatable_rate(self) -> float | None:
+        """**可定位率**：模型给出的证据条目里，有多少能逐字定位（含边缘修复）。
+
+        与"精确率"是两件事：精确率问"说得对不对"，可定位率问"证得清不清"。
+        论文 `2610.06962`：判决准确率 0.896，证据 F1 只有 0.564——两者弱相关。
+        """
+        if not self.total_items:
+            return None
+        return (self.total_items - self.dropped_items) / self.total_items
+
 
 def score_case(case: Case, payload: dict[str, Any], *, latency_ms: int | None = None) -> CaseResult:
     """给一份（已通过 schema 校验的）interp-1 输出打分。
@@ -163,7 +179,27 @@ def score_case(case: Case, payload: dict[str, Any], *, latency_ms: int | None = 
     因为"解释得对不对"可以争论，"引的是不是那句原文"不能争论。
     """
     gold_spans = [_span(case.text, f["quote"]) for f in case.facts]
-    normalized = schema_v1.normalize(payload, original=case.text)
+    # 先用"不设丢弃上限"跑一遍，拿到分级保真报告（这样被拒的案例也有证据质量数据）
+    normalized, report = schema_v1.normalize_detailed(
+        payload, original=case.text, max_drop_ratio=1.0
+    )
+    evidence_stats = {
+        "total_items": report["total_items"],
+        "dropped_items": report["dropped_items"],
+        "repaired_count": report["repairs"]["count"],
+    }
+
+    if report["drop_ratio"] > config.INTERPRETATION_MAX_DROP_RATIO:
+        return CaseResult(
+            case_id=case.id,
+            accepted=False,
+            reason=f"丢弃 {report['dropped_items']}/{report['total_items']} 条超过阈值",
+            gold_facts=len(case.facts),
+            latency_ms=latency_ms,
+            expect_unknowns=case.expect_unknowns,
+            gold_partial=case.gold_partial,
+            **evidence_stats,
+        )
 
     # 严格召回：1:1 贪心匹配 —— 一条模型 fact 最多"认领"一条 gold fact。
     # 否则一条长引文可以同时覆盖多条 gold，把召回率虚抬上去。
@@ -203,6 +239,8 @@ def score_case(case: Case, payload: dict[str, Any], *, latency_ms: int | None = 
         for banned in case.forbidden_in_facts
         if banned in fact["text"]
     ]
+    # 逻辑 lint：数字/否定是否被抄错（不需要 gold）
+    logic_violations = len(logic_lint.lint_content(normalized))
 
     return CaseResult(
         case_id=case.id,
@@ -217,6 +255,8 @@ def score_case(case: Case, payload: dict[str, Any], *, latency_ms: int | None = 
         latency_ms=latency_ms,
         expect_unknowns=case.expect_unknowns,
         gold_partial=case.gold_partial,
+        logic_violations=logic_violations,
+        **evidence_stats,
     )
 
 
@@ -246,19 +286,39 @@ def aggregate(results: list[CaseResult]) -> dict[str, Any]:
     unknown_cases = [r for r in results if r.accepted and r.expect_unknowns]
     latencies = sorted(r.latency_ms for r in results if r.latency_ms is not None)
 
+    # 证据质量（D-008/D-010）：可定位率与修复/丢弃比例
+    total_items = sum(r.total_items for r in accepted)
+    dropped_items = sum(r.dropped_items for r in accepted)
+    repaired_items = sum(r.repaired_count for r in accepted)
+    locatable = total_items - dropped_items
+
     def pct(value: float | None) -> float | None:
         return None if value is None else round(value * 100, 1)
+
+    precision_ci = bootstrap_ci(results, "precision")
+    recall_ci = bootstrap_ci(results, "recall")
 
     return {
         "cases": len(results),
         "accepted": len(accepted),
         "accepted_pct": pct(len(accepted) / len(results)) if results else None,
         "fact_precision_pct": pct(tp / model_facts) if model_facts else None,
-        "fact_precision_note": "仅在 gold 完整的案例上计算（长文本案例已排除）",
+        "fact_precision_ci95": precision_ci,
+        "fact_precision_note": "仅在 gold 完整的案例上计算（长文本案例已排除）；区间为按篇 cluster bootstrap",
         "fact_recall_pct": pct(covered / gold) if gold else None,
+        "fact_recall_ci95": recall_ci,
         "fact_recall_note": "严格口径（1:1 匹配）；模型若把多条事实合并成一条，这里会低估",
         "fact_coverage_pct": pct(covered_loose / gold) if gold else None,
         "fact_coverage_note": "宽松口径（允许多对一）；与 recall 的差距说明'看到了但没拆开'",
+        # 可定位率：说得出 vs 证得清，是两件事
+        "evidence_locatable_pct": pct(locatable / total_items) if total_items else None,
+        "evidence_items_total": total_items,
+        "evidence_items_dropped": dropped_items,
+        "evidence_items_repaired": repaired_items,
+        "evidence_note": "可定位率 = (总条目-丢弃条目)/总条目；被 D-006 降级丢弃的条目也计入分母",
+        "logic_violations": sum(r.logic_violations for r in accepted),
+        "logic_violation_rate_pct": pct(sum(r.logic_violations for r in accepted) / sum(r.model_facts for r in accepted))
+        if sum(r.model_facts for r in accepted) else None,
         "leak_cases": len(leak_cases),
         "leak_case_ids": leak_cases,
         "unknowns_reported_pct": pct(
@@ -267,6 +327,42 @@ def aggregate(results: list[CaseResult]) -> dict[str, Any]:
         "latency_p50_ms": latencies[len(latencies) // 2] if latencies else None,
         "latency_p95_ms": latencies[int(len(latencies) * 0.95) - 1] if latencies else None,
     }
+
+
+def bootstrap_ci(results: list[CaseResult], metric: str, *, rounds: int = 2000,
+                 seed: int = 20261126) -> list[float] | None:
+    """按**篇**重采样的 95% 置信区间（cluster bootstrap）。
+
+    论文 `2510.08730`：几百条以下用正态近似会严重低估不确定性。
+    这里以案例为单位重采样，避免把同一篇文章里的多条事实当成独立样本。
+    """
+    import random
+
+    usable = [r for r in results if r.accepted and not r.gold_partial]
+    if metric == "recall":
+        usable = [r for r in results if r.accepted]
+    if len(usable) < 2:
+        return None
+
+    rng = random.Random(seed)
+    samples: list[float] = []
+    for _ in range(rounds):
+        picked = [usable[rng.randrange(len(usable))] for _ in usable]
+        if metric == "precision":
+            numerator = sum(r.true_positive for r in picked)
+            denominator = sum(r.model_facts for r in picked)
+        else:
+            numerator = sum(r.covered_gold for r in picked)
+            denominator = sum(r.gold_facts for r in picked)
+        if denominator:
+            samples.append(numerator / denominator)
+
+    if len(samples) < 10:
+        return None
+    samples.sort()
+    low = samples[int(len(samples) * 0.025)]
+    high = samples[int(len(samples) * 0.975)]
+    return [round(low * 100, 1), round(high * 100, 1)]
 
 
 def run_recorded(cases: list[Case], path: Path) -> list[CaseResult]:
@@ -400,9 +496,21 @@ def print_report(cases: list[Case], results: list[CaseResult]) -> None:
     metrics = aggregate(results)
     print(f"案例数            : {metrics['cases']}")
     print(f"接受率            : {metrics['accepted_pct']}%  （{metrics['accepted']}/{metrics['cases']}）")
-    print(f"fact 精确率       : {metrics['fact_precision_pct']}%   （仅 gold 完整的案例）")
-    print(f"fact 召回率(严格) : {metrics['fact_recall_pct']}%   （1:1 匹配，合并事实会低估）")
+    precision_ci = metrics.get("fact_precision_ci95")
+    recall_ci = metrics.get("fact_recall_ci95")
+    print(f"fact 精确率       : {metrics['fact_precision_pct']}%"
+          + (f"   95% CI {precision_ci[0]}–{precision_ci[1]}%" if precision_ci else "")
+          + "   （仅 gold 完整的案例）")
+    print(f"fact 召回率(严格) : {metrics['fact_recall_pct']}%"
+          + (f"   95% CI {recall_ci[0]}–{recall_ci[1]}%" if recall_ci else "")
+          + "   （1:1 匹配，合并事实会低估）")
     print(f"fact 覆盖率(宽松) : {metrics['fact_coverage_pct']}%   （多对一；与召回率的差距 = 看到了但没拆开）")
+    print(f"证据可定位率      : {metrics['evidence_locatable_pct']}%   "
+          f"（{metrics['evidence_items_total'] - metrics['evidence_items_dropped']}"
+          f"/{metrics['evidence_items_total']} 条；丢弃 {metrics['evidence_items_dropped']}、"
+          f"边缘修复 {metrics['evidence_items_repaired']}）")
+    print(f"逻辑 lint 违例    : {metrics['logic_violations']} 条（{metrics['logic_violation_rate_pct']}%）"
+          f"   —— 数字/否定被抄错，不需要 gold")
     print(f"推测混入 facts    : {metrics['leak_cases']} 个案例 {metrics['leak_case_ids'] or ''}")
     print(f"信息不足如实说明  : {metrics['unknowns_reported_pct']}%")
     if metrics["latency_p50_ms"] is not None:
