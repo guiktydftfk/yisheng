@@ -294,10 +294,11 @@ def push(token: str, repo: str, private: bool, branch: str, tree: dict[str, byte
 
     # 4) commit
     message = (
-        "忆生：Phase 2 关闭 · Phase 2.5 再提取 · Walking Skeleton · 总体架构 v1\n\n"
+        "忆生：P3 读路径（带出处回答 + 拒答）· Phase 2.5 · 骨架 · 总体架构 v1\n\n"
         "- Phase 1：Experience Stream（append-only、哈希可验、4 端点，已冻结）\n"
         "- Phase 2：解释层（rule/manual/llm）、schema v3、分级保真、可插拔 Provider\n"
         "- Phase 2.5：离线再提取（覆盖率驱动切窗），召回平均 +16.4pp（7 篇全文 gold）\n"
+        "- P3 读路径：11 端点、LLM 回答必须带合法引用、引用可回溯 100%、拒答 90%\n"
         "- Walking Skeleton：任务队列 / 元记忆事件 / 带出处的读路径（CLI）\n"
         "- 总体架构 v1：A/B/C 三层、模块边界、数据模型草案、路线冻结与变更控制\n"
         "- 测试 431 项全绿；真实语料与运行数据库不入库"
