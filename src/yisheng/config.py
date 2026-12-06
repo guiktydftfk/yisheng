@@ -54,6 +54,9 @@ ASK_MAX_LIMIT = 20
 ASK_MAX_QUERY_CHARS = 200
 #: 一条经历最多跨多少个解释版本取事实（分段再提取会产生多个片段版本）
 ASK_MAX_VERSIONS = 12
+# 读路径回答模式：'template'（默认，不调模型）| 'llm'（用证据包生成，逐句引用）
+ASK_ANSWER_MODE: str = os.environ.get("YISHENG_ASK_MODE", "template")
+ASK_MAX_CLAIMS: int = int(os.environ.get("YISHENG_ASK_MAX_CLAIMS", "6"))
 
 # --------------------------------------------------------------------------
 # 网络：默认只监听回环地址（总纲要求，不得暴露公网）

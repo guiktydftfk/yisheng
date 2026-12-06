@@ -298,7 +298,11 @@ def test_schema_has_no_cognitive_columns(conn):
 
 
 def test_no_cognitive_endpoints(client):
-    """⑥ OpenAPI 里的业务端点必须恰好是已批准的 8 条（Phase 1 四条 + Phase 2 四条）。"""
+    """⑥ OpenAPI 里的业务端点必须恰好是已批准的 11 条。
+
+    Phase 1 四条 + Phase 2 四条 + Phase 3 读路径三条
+    （C2 变更，2026-12-06 批准，见 docs/architecture/10-C2变更申请-读路径端点.md）。
+    """
     paths = set(client.get("/openapi.json").json()["paths"])
     assert paths == {
         # Phase 1
@@ -311,6 +315,10 @@ def test_no_cognitive_endpoints(client):
         "/interpretations/{interpretation_id}",
         "/experiences/{experience_id}/interpretation",
         "/experiences/{experience_id}/interpretations",
+        # Phase 3 读路径（只读）
+        "/ask",
+        "/experiences/{experience_id}/status",
+        "/meta/backlog",
     }
 
     # 仍然禁止的：检索、跨经历关联、反思、信念、认知、向量、整合。

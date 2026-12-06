@@ -8,14 +8,17 @@ Phase 2（解释）4 条：
     GET /experiences/{id}/interpretation（当前解释）
     GET /experiences/{id}/interpretations（全部历史）
 
+Phase 3 读路径 3 条（C2 变更，2026-12-06 批准）：
+    GET /ask（检索 + 带出处的回答）· GET /experiences/{id}/status · GET /meta/backlog
+
 明确**不实现**（任何加进来的都是契约变更）：
   ❌ DELETE /experiences/{id}
   ❌ PUT / PATCH /experiences/{id}
   ❌ PUT / PATCH / DELETE /interpretations/{id}
-  ❌ 任何搜索、语义查询、跨经历关联、整合、信念接口
-  ❌ 任何"自动/隐式"生成解释的行为（只有显式 POST 才会写解释）
+  ❌ 任何跨经历关联、整合、信念、认知、向量接口（读路径只放行"检索"）
+  ❌ 任何"自动/隐式"生成解释的行为（只有显式 POST 或 worker 才会写解释）
 
-端点数量固定为 8。`/health` 的 `probe` 是**查询参数**，不是新端点。
+端点数量固定为 11。`/health` 的 `probe` 是**查询参数**，不是新端点。
 """
 
 from __future__ import annotations
@@ -37,8 +40,9 @@ from ..models import (
     ObserveRequest,
     ObserveResponse,
 )
-from ..services import experience_service, interpretation_service
-from .deps import get_conn
+from ..services import experience_service, interpretation_service, read_service, status_service
+from ..system import queue
+from .deps import get_conn, get_system_conn
 
 router = APIRouter()
 
@@ -188,6 +192,59 @@ def list_interpretations(
         conn, experience_id=experience_id, limit=limit, cursor=cursor
     )
     return InterpretationPage(**page)
+
+
+# ---------------------------------------------------------------------------
+# 读路径（C2 批准，2026-12-06；端点总数 8 → 11）
+#
+# 三个端点都是**只读**、幂等、无副作用：
+#   GET /ask                       —— 检索 + 证据组织 + 模板回答 + 来源自检
+#   GET /experiences/{id}/status   —— 区分"经历已落库"与"解释已完成"
+#   GET /meta/backlog              —— 队列 / 死信（只读 system.db）
+#
+# 禁止语义清单**未放宽**：关联、信念、认知、向量、整合仍然禁止。
+# ---------------------------------------------------------------------------
+
+
+@router.get("/ask")
+def ask(
+    q: str = Query(..., description="问题（≤200 字符）"),
+    limit: int | None = Query(None, ge=1, le=config.ASK_MAX_LIMIT),
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    """按问题检索经历，返回**每句都有出处**的回答；没有证据就明说没有。"""
+    text = (q or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="查询不能为空")
+    if len(text) > config.ASK_MAX_QUERY_CHARS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"查询过长（>{config.ASK_MAX_QUERY_CHARS} 字符）",
+        )
+    return read_service.ask(conn, text, limit=limit)
+
+
+@router.get("/experiences/{experience_id}/status")
+def get_experience_status(
+    experience_id: str,
+    conn: sqlite3.Connection = Depends(get_conn),
+    sysconn: sqlite3.Connection = Depends(get_system_conn),
+) -> dict:
+    """一条经历的处理状态：``persisted`` 与 ``interpretation.status`` 分开。"""
+    _require_uuid(experience_id, "experience_id")
+    payload = status_service.experience_status(conn, sysconn, experience_id)
+    if not payload["experience"]["persisted"]:
+        raise HTTPException(status_code=404, detail="经历不存在")
+    return payload
+
+
+@router.get("/meta/backlog")
+def get_meta_backlog(
+    limit: int = Query(50, ge=1, le=200),
+    sysconn: sqlite3.Connection = Depends(get_system_conn),
+) -> dict:
+    """队列计数与死信明细（只读系统库）。"""
+    return queue.backlog(sysconn, limit=limit)
 
 
 # 显式拒绝修改类动作：语义上给出 405，而不是让路由落到 404 或 500。

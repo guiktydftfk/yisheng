@@ -21,4 +21,18 @@ def get_conn() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-__all__ = ["get_conn"]
+def get_system_conn() -> Iterator[sqlite3.Connection]:
+    """系统库（任务队列 / 元记忆事件）的请求级连接。
+
+    与主库分开：``data/system.db`` 只存运行状态，删掉即可回滚。
+    """
+    from ..system import store
+
+    connection = store.connect()
+    try:
+        yield connection
+    finally:
+        connection.close()
+
+
+__all__ = ["get_conn", "get_system_conn"]

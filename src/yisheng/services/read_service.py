@@ -11,13 +11,14 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 from typing import Any
 
 from .. import config
 from ..system import sql as store_sql
-from . import interpretation_service
+from . import answer_service, interpretation_service
 
 _CJK = re.compile(r"[\u4e00-\u9fff]+")
 _WORD = re.compile(r"[A-Za-z0-9]{2,}")
@@ -47,13 +48,20 @@ def _search(conn: sqlite3.Connection, tokens: list[str], *, scan_limit: int = 20
     params["limit"] = scan_limit
 
     rows = conn.execute(store_sql.get("read.search"), params).fetchall()
+    if not rows:
+        return []
+
+    # IDF 近似：在候选集内统计文档频率，少见词权重更高（不引入 FTS、不建索引）
+    total = len(rows)
+    df = {token: sum(1 for row in rows if token in row["content"]) for token in tokens}
+    weight = {token: math.log(1 + total / (1 + df[token])) for token in tokens}
 
     scored = []
     for row in rows:
-        hits = sum(1 for token in tokens if token in row["content"])
-        scored.append((hits, row))
-    scored.sort(key=lambda item: (item[0], item[1]["sequence"]), reverse=True)
-    return [dict(row) for _, row in scored]
+        score = sum(weight[token] for token in tokens if token in row["content"])
+        scored.append((score, row["sequence"], row))
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return [dict(row) for _, _, row in scored]
 
 
 def _fact_citations(
@@ -148,7 +156,66 @@ def _render(citations: list[dict[str, Any]]) -> str:
     return "；".join(pieces)
 
 
-def ask(conn: sqlite3.Connection, query: str, *, limit: int | None = None) -> dict[str, Any]:
+EXPAND_PROMPT = (
+    "从下面的问题里提取 3–6 个用于检索的关键词。"
+    "允许同义改写、上位词、以及问题指向的常见事物名称。"
+    "只输出 JSON：{{\"keywords\": [\"...\", \"...\"]}}。\n\n问题：{query}"
+)
+
+
+def expand_query(provider: Any, query: str) -> list[str]:
+    """用本地模型把问题扩成关键词（P3 的第③段之前的轻量意图解析）。
+
+    失败就返回空列表——扩展是增强，不是必需。
+    """
+    import json as _json
+
+    if provider is None:
+        return []
+    from ..llm.provider import LLMRequest
+
+    try:
+        result = provider.generate(
+            LLMRequest(
+                system="你是检索助手。只输出 JSON，不要解释。",
+                user=EXPAND_PROMPT.format(query=query),
+                max_tokens=200,
+                temperature=0.0,
+            )
+        )
+        payload = _json.loads(result.text[result.text.find("{") : result.text.rfind("}") + 1])
+        words = payload.get("keywords") or []
+        return [str(w).strip() for w in words if str(w).strip()][:8]
+    except Exception:  # noqa: BLE001 - 扩展失败不影响主流程
+        return []
+
+
+def retrieve(conn: sqlite3.Connection, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+    """检索候选经历（B0 第①段），供评估与 /ask 复用。
+
+    返回按命中词数排序的经历行（含 id/content/recorded_at/sequence）。
+    """
+    tokens = _tokens(query)
+    return _search(conn, tokens)[:limit]
+
+
+def retrieve_with_expansion(
+    conn: sqlite3.Connection, query: str, *, provider: Any = None, limit: int = 5
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """先扩词再检索；返回 (结果, 扩展词)。扩展失败时等价于普通检索。"""
+    extra = expand_query(provider, query)
+    tokens = _tokens(query) + [w for w in extra if w not in query]
+    return _search(conn, tokens)[:limit], extra
+
+
+def ask(
+    conn: sqlite3.Connection,
+    query: str,
+    *,
+    limit: int | None = None,
+    provider: Any = None,
+    mode: str | None = None,
+) -> dict[str, Any]:
     q = (query or "").strip()
     if not q:
         raise ValueError("查询不能为空")
@@ -178,6 +245,18 @@ def ask(conn: sqlite3.Connection, query: str, *, limit: int | None = None) -> di
             found = _summary_citation(experience, dict(versions[-1]))
         citations.extend(found)
 
+    # 相关性门槛：只命中一个检索词的引文，多半是"答非所问"（例如问光速却引用"月光"）。
+    # 词少时（≤3 个）放宽到 1，避免短查询全被拒。
+    # 相关性门槛（按单条引文）：只命中一个词往往是"答非所问"（问光速却引用"月光"）。
+    # 短查询（≤5 个词）放宽到 1，避免"荷塘月色 荷花"这类多概念短查询被误杀。
+    min_hits = 2 if len(tokens) >= 6 else 1
+    if min_hits > 1:
+        citations = [
+            item
+            for item in citations
+            if sum(1 for token in tokens if token in item["quote"] or token in item["statement"]) >= min_hits
+        ]
+
     # 去重（同区间同引文只出现一次），并按时间倒序
     unique: dict[str, dict[str, Any]] = {}
     for item in citations:
@@ -196,6 +275,22 @@ def ask(conn: sqlite3.Connection, query: str, *, limit: int | None = None) -> di
             "scanned": len(experiences),
         }
 
+    # ③ 生成：默认模板；配置或调用方要求时才用模型，且只能用证据包
+    answer_mode = (mode or config.ASK_ANSWER_MODE or "template").lower()
+    if answer_mode == "llm":
+        claims = answer_service.generate_claims(provider, query=q, citations=ordered)
+        if claims:
+            return {
+                "mode": "llm",
+                "answer": answer_service.render_claims(claims, ordered),
+                "claims": claims,
+                "citations": ordered,
+                "unanswerable": False,
+                "reason": None,
+                "tokens": tokens,
+                "scanned": len(experiences),
+            }
+
     return {
         "mode": "template",
         "answer": _render(ordered),
@@ -207,4 +302,4 @@ def ask(conn: sqlite3.Connection, query: str, *, limit: int | None = None) -> di
     }
 
 
-__all__ = ["ask"]
+__all__ = ["ask", "expand_query", "retrieve", "retrieve_with_expansion"]
