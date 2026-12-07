@@ -81,6 +81,7 @@ INCLUDE_PATTERNS = [
     "eval/README.md",
     "eval/interp_cases_v1.jsonl",
     "eval/mock_outputs_v1.jsonl",
+    ".github/workflows/ci.yml",
     ".gitattributes",
     ".gitignore",
     "pyproject.toml",

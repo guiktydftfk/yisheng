@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "yisheng"
 version = "0.1.0"
-description = "忆生 (Living Memory) — Phase 1: Experience Stream. A pure append-only raw-experience recorder."
+description = "忆生 (Living Memory) — 不可变经历 + 可修订解释 + 可审计证据链"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.110",
@@ -13,10 +13,12 @@ dependencies = [
     "pydantic>=2.5",
 ]
 
+# 开发/测试依赖的唯一声明处（requirements.txt 只写 -e .，不再重复列）
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
     "httpx>=0.27",
+    "ruff>=0.5",
 ]
 
 [tool.setuptools.packages.find]
@@ -34,3 +36,17 @@ markers = [
     "contract: 七条验收要求",
     "static: 静态源码检查（补充证据，不替代运行时测试）",
 ]
+
+# ---------------------------------------------------------------------------
+# ruff：先只查“致命”规则，保证 CI 第一天能绿；清理后再逐步加严。
+# 第二步（清理完成后）可改为：
+#   select = ["E", "F", "I", "UP", "B", "SIM"]
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+exclude = [".venv", ".tooling", ".pytest_tmp", "real", "data", "logs"]
+
+[tool.ruff.lint]
+# E9 语法错误 / F63 疑似写错比较 / F7 语法结构错 / F82 未定义名
+select = ["E9", "F63", "F7", "F82"]

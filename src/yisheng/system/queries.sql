@@ -102,3 +102,8 @@ SELECT id, content FROM interpretations
  WHERE experience_id = :experience_id
  ORDER BY recorded_at ASC
  LIMIT :limit
+-- name: bm25.corpus
+SELECT COUNT(*) AS n, AVG(LENGTH(content)) AS avgdl FROM experiences
+
+-- name: bm25.df
+SELECT COUNT(*) AS n FROM experiences WHERE content LIKE :like

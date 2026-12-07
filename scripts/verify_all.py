@@ -309,8 +309,10 @@ def verify_api(server: Server, created: dict) -> None:
         "/interpretations", "/interpretations/{interpretation_id}",
         "/experiences/{experience_id}/interpretation",
         "/experiences/{experience_id}/interpretations",
+        # P3 读路径（D-014，2026-12-06 批准）
+        "/ask", "/experiences/{experience_id}/status", "/meta/backlog",
     ])
-    check("OpenAPI 恰好只有 8 条业务路径（Phase 1 四条 + Phase 2 四条）",
+    check("OpenAPI 恰好 11 条业务路径（4 + 4 + 3，见 D-014）",
           paths == expected, str(paths))
 
     # ---- Phase 2：解释（真实 HTTP，不是 TestClient） ----

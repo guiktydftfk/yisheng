@@ -51,14 +51,28 @@ def _search(conn: sqlite3.Connection, tokens: list[str], *, scan_limit: int = 20
     if not rows:
         return []
 
-    # IDF 近似：在候选集内统计文档频率，少见词权重更高（不引入 FTS、不建索引）
-    total = len(rows)
-    df = {token: sum(1 for row in rows if token in row["content"]) for token in tokens}
-    weight = {token: math.log(1 + total / (1 + df[token])) for token in tokens}
+    # 真 BM25：全局 IDF + 词频饱和(k1) + 长度归一化(b)，不建索引、不引依赖
+    stats = conn.execute(store_sql.get("bm25.corpus")).fetchone()
+    total_docs = max(1, int(stats["n"] or 1))
+    avgdl = float(stats["avgdl"] or 1.0)
 
+    df: dict[str, int] = {}
+    for token in tokens:
+        row = conn.execute(store_sql.get("bm25.df"), {"like": f"%{token}%"}).fetchone()
+        df[token] = int(row["n"] or 0)
+
+    k1, b = config.BM25_K1, config.BM25_B
     scored = []
     for row in rows:
-        score = sum(weight[token] for token in tokens if token in row["content"])
+        dl = len(row["content"]) or 1
+        score = 0.0
+        for token in tokens:
+            tf = row["content"].count(token)
+            if not tf:
+                continue
+            n = df[token]
+            idf = math.log(1 + (total_docs - n + 0.5) / (n + 0.5))
+            score += idf * (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * dl / avgdl))
         scored.append((score, row["sequence"], row))
     scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
     return [dict(row) for _, _, row in scored]

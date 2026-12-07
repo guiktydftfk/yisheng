@@ -151,7 +151,7 @@ S0 骨架 → P2.5 再提取 → P3 完整读路径 → P4 关联记忆
 
 ```bash
 python -m venv .venv && .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -e ".[dev]"
 
 python run.py                      # 启动 API（127.0.0.1:8000）
 pytest -q                          # 431 项测试

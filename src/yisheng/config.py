@@ -54,6 +54,10 @@ ASK_MAX_LIMIT = 20
 ASK_MAX_QUERY_CHARS = 200
 #: 一条经历最多跨多少个解释版本取事实（分段再提取会产生多个片段版本）
 ASK_MAX_VERSIONS = 12
+
+# BM25 参数（词频饱和 / 长度归一化）
+BM25_K1: float = float(os.environ.get('YISHENG_BM25_K1', '1.5'))
+BM25_B: float = float(os.environ.get('YISHENG_BM25_B', '0.75'))
 # 读路径回答模式：'template'（默认，不调模型）| 'llm'（用证据包生成，逐句引用）
 ASK_ANSWER_MODE: str = os.environ.get("YISHENG_ASK_MODE", "template")
 ASK_MAX_CLAIMS: int = int(os.environ.get("YISHENG_ASK_MAX_CLAIMS", "6"))
