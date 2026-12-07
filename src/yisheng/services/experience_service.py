@@ -168,7 +168,7 @@ def _require_timezone(value: str | datetime | None) -> str | None:
             "occurred_at 必须带时区（例如 2026-11-07T10:00:00+08:00 或 ...Z）"
         )
     try:
-        return value.astimezone(timezone.utc).strftime(config.UTC_FORMAT)
+        return config.format_utc(value.astimezone(timezone.utc))
     except (OverflowError, OSError, ValueError) as exc:
         raise InvalidOccurredAtError(
             "occurred_at 换算到 UTC 后超出可表示范围"

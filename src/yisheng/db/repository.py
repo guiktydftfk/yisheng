@@ -29,7 +29,7 @@ def sha256_of(content: str) -> str:
 
 
 def utc_now_str() -> str:
-    return datetime.now(timezone.utc).strftime(config.UTC_FORMAT)
+    return config.format_utc(datetime.now(timezone.utc))
 
 
 def new_experience_id() -> str:

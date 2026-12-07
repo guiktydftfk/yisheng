@@ -241,7 +241,14 @@ def sanitize_token(raw: str) -> tuple[str, str | None]:
     return token, None
 
 
-def push(token: str, repo: str, private: bool, branch: str, tree: dict[str, bytes]) -> str:
+def push(
+    token: str,
+    repo: str,
+    private: bool,
+    branch: str,
+    tree: dict[str, bytes],
+    message: str | None = None,
+) -> str:
     status, user = api("GET", f"{API}/user", token)
     if status != 200:
         raise SystemExit(f"[失败] token 无效或权限不足（HTTP {status}）：{user.get('message')}")
@@ -294,7 +301,7 @@ def push(token: str, repo: str, private: bool, branch: str, tree: dict[str, byte
         print("  首次提交（分支尚不存在）")
 
     # 4) commit
-    message = (
+    message = message or (
         "忆生：P3 读路径（带出处回答 + 拒答）· Phase 2.5 · 骨架 · 总体架构 v1\n\n"
         "- Phase 1：Experience Stream（append-only、哈希可验、4 端点，已冻结）\n"
         "- Phase 2：解释层（rule/manual/llm）、schema v3、分级保真、可插拔 Provider\n"
@@ -302,7 +309,7 @@ def push(token: str, repo: str, private: bool, branch: str, tree: dict[str, byte
         "- P3 读路径：11 端点、LLM 回答必须带合法引用、引用可回溯 100%、拒答 90%\n"
         "- Walking Skeleton：任务队列 / 元记忆事件 / 带出处的读路径（CLI）\n"
         "- 总体架构 v1：A/B/C 三层、模块边界、数据模型草案、路线冻结与变更控制\n"
-        "- 测试 431 项全绿；真实语料与运行数据库不入库"
+        "- 测试 447 项全绿；真实语料与运行数据库不入库"
     )
     payload = {"message": message, "tree": tree_resp["sha"], "parents": parents}
     status, commit = api("POST", f"{API}/repos/{owner}/{repo}/git/commits", token, payload)
@@ -334,6 +341,7 @@ def main() -> int:
     parser.add_argument("--zip", metavar="PATH", default=None,
                         help="不推送，改为把待推文件打包成 ZIP（用于 GitHub 网页上传）")
     parser.add_argument("--force", action="store_true", help="忽略敏感信息扫描结果")
+    parser.add_argument("--message", default=None, help="自定义提交信息（单行）")
     args = parser.parse_args()
 
     private = not args.public
@@ -403,7 +411,7 @@ def main() -> int:
 
     print("\n开始推送…")
     try:
-        url = push(token, args.repo, private, args.branch, tree)
+        url = push(token, args.repo, private, args.branch, tree, args.message)
     except SystemExit:
         raise
     except UnicodeEncodeError as exc:  # 兜底：理论上 sanitize_token 已拦住

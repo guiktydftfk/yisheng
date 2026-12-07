@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime
 from pathlib import Path
 
 # --------------------------------------------------------------------------
@@ -244,4 +245,17 @@ SEQUENCE_GUARANTEE_NOTE = "committed-not-reused; gaps-allowed; rollback-may-reus
 
 
 # 强制 UTC 输出格式（契约 4）
+#
+# 注意：不要用 strftime(UTC_FORMAT) 生成对外时间串 —— glibc 的 %Y 对 1000 年以前
+# 的年份不补零（公元 1 年输出 "1-01-01"，Windows 则输出 "0001-01-01"），
+# 同一份数据在不同平台会长得不一样。对外一律用 format_utc()。
 UTC_FORMAT = "%Y-%m-%dT%H:%M:%S.%f+00:00"
+
+
+def format_utc(value: datetime) -> str:
+    """把带时区的 datetime 格式化成契约要求的 UTC 串（年份恒定 4 位）。"""
+    return (
+        f"{value.year:04d}-{value.month:02d}-{value.day:02d}T"
+        f"{value.hour:02d}:{value.minute:02d}:{value.second:02d}"
+        f".{value.microsecond:06d}+00:00"
+    )

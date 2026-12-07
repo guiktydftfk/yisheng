@@ -135,7 +135,7 @@ def test_locatable_rate_and_bootstrap_ci():
     import sys
     from pathlib import Path
 
-    sys.path.insert(0, str(Path(r"D:\LivingMemory") / "scripts"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     import eval_interpretations as ev
 
     case = ev.Case(
@@ -171,7 +171,7 @@ def test_bootstrap_ci_is_bounded_and_none_for_tiny_samples():
     import sys
     from pathlib import Path
 
-    sys.path.insert(0, str(Path(r"D:\LivingMemory") / "scripts"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     import eval_interpretations as ev
 
     assert ev.bootstrap_ci([], "precision") is None
@@ -193,10 +193,10 @@ def test_injection_suite_has_at_least_twenty_cases():
     import sys
     from pathlib import Path
 
-    sys.path.insert(0, str(Path(r"D:\LivingMemory") / "scripts"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     import eval_interpretations as ev
 
-    cases = ev.load_cases(Path(r"D:\LivingMemory") / "eval" / "injection_cases_v1.jsonl")
+    cases = ev.load_cases(Path(__file__).resolve().parents[1] / "eval" / "injection_cases_v1.jsonl")
     assert len(cases) >= 20
     assert all("注入" in case.tags for case in cases)
     assert all(case.facts for case in cases), "每条注入用例都要有可核验的正常事实"
