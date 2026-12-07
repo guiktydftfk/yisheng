@@ -361,4 +361,8 @@ sequenceDiagram
 
 ## 许可
 
-个人研究项目，暂未附开源许可。
+以 **Apache License 2.0** 发布：全文见 [LICENSE](../LICENSE)，第三方组件与模型许可见 [NOTICE](../NOTICE)。
+
+- 允许商用、修改、分发，需保留版权声明与 NOTICE；
+- 含显式专利授权；
+- 仓库不含真实用户语料与运行数据库（`real/`、`data/` 已排除）。
