@@ -80,6 +80,7 @@ INCLUDE_PATTERNS = [
     # 评估：只发布**合成**语料；真实语料与原始输出含个人文本，一律不发
     "eval/README.md",
     "eval/interp_cases_v1.jsonl",
+    "eval/injection_cases_v1.jsonl",
     "eval/mock_outputs_v1.jsonl",
     ".github/workflows/ci.yml",
     ".gitattributes",
