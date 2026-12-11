@@ -1,0 +1,196 @@
+"""P4-D：关联扩展读路径。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from yisheng.db.connection import connect
+from yisheng.db.migrate import init_db
+from yisheng.services import association_read, experience_service
+from yisheng.system import associations, store
+
+ILLUSTRATIVE = [
+    ("一月买耳机花了不少钱。", "一月", "2026-01", [0, 2], "一月买耳机"),
+    ("三月换了笔记本，折腾了很久。", "三月", "2026-03", [0, 2], "三月换了笔记本"),
+]
+
+
+def _sys(db_path):
+    return store.connect(Path(db_path).with_name("system.db"))
+
+
+def _seed(db_path):
+    init_db(db_path)
+    conn = connect(db_path)
+    ids = []
+    for content, raw, month, span, fact_text in ILLUSTRATIVE:
+        row = experience_service.record_experience(conn, content=content)
+        experience_id = row["id"]
+        ids.append(experience_id)
+        payload = {
+            "schema": "interp-1",
+            "facts": [
+                {
+                    "text": fact_text,
+                    "evidence": [{"start": 0, "end": len(fact_text), "quote": fact_text}],
+                }
+            ],
+            "time": {"raw": raw, "resolved": f"{month}-15", "precision": "month"},
+            "inferences": [],
+            "entities": [],
+            "events": [],
+            "unknowns": [],
+        }
+        conn.execute(
+            "INSERT INTO interpretations (id, experience_id, experience_sha256, content, content_sha256,"
+            " generator_kind, generator_version, generator_params, generator_meta, recorded_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (
+                f"i-{experience_id}",
+                experience_id,
+                "sha",
+                json.dumps(payload, ensure_ascii=False),
+                "sha",
+                "manual",
+                "manual",
+                "{}",
+                "{}",
+                "2026-01-01T00:00:00.000000+00:00",
+            ),
+        )
+        conn.execute(
+            "INSERT INTO interpretation_heads (experience_id, interpretation_id, set_at) VALUES (?,?,?)",
+            (experience_id, f"i-{experience_id}", "2026-01-01T00:00:00.000000+00:00"),
+        )
+    conn.commit()
+    return conn, ids
+
+
+def _add_edge(sysconn, a, b, relation="temporal_before", status="confirmed"):
+    return associations.create(
+        sysconn,
+        src_kind="experience",
+        src_id=a,
+        dst_kind="experience",
+        dst_id=b,
+        relation=relation,
+        evidence_refs=[{"experience_id": a, "span": [0, 2], "quote": "一月"}],
+        generator_kind="rule",
+        status=status,
+        confirmed_by="rule:temporal-v1" if status == "confirmed" else None,
+    )
+
+
+def test_expand_respects_limits(db_path):
+    conn, ids = _seed(db_path)
+    sysconn = _sys(db_path)
+    try:
+        for ident in ids:
+            _add_edge(sysconn, ids[0], ident) if ident != ids[0] else None
+        result = association_read.expand(conn, sysconn, "耳机", limit=1, max_expanded=1)
+        assert result["seed_ids"]
+        assert len(result["expanded_ids"]) <= 1
+        assert len(result["edges"]) <= 4
+    finally:
+        sysconn.close()
+        conn.close()
+
+
+def test_expand_ignores_retired_edges(db_path):
+    conn, ids = _seed(db_path)
+    sysconn = _sys(db_path)
+    try:
+        edge_id = _add_edge(sysconn, ids[0], ids[1])
+        associations.retire(sysconn, edge_id, "证据不足")
+        result = association_read.expand(conn, sysconn, "耳机", limit=1)
+        assert result["edges"] == []
+    finally:
+        sysconn.close()
+        conn.close()
+
+
+def test_assess_relation_question_needs_multiple_experiences():
+    citations = [
+        {"experience_id": "a", "span": [0, 2], "quote": "一月", "statement": "一月", "recorded_at": "t"},
+    ]
+    judgement = association_read.assess("我买过哪几副耳机", citations, [])
+    assert judgement["sufficient"] is False
+    assert judgement["reason"] == "relation_question_single_experience"
+
+
+def test_assess_multi_experience_with_edges_is_full():
+    citations = [
+        {"experience_id": "a", "span": [0, 2], "quote": "一月", "statement": "一月", "recorded_at": "t"},
+        {"experience_id": "b", "span": [0, 2], "quote": "三月", "statement": "三月", "recorded_at": "t"},
+    ]
+    edges = [{"relation": "temporal_before", "src_id": "a", "dst_id": "b"}]
+    judgement = association_read.assess("一月和三月哪个先", citations, edges)
+    assert judgement["sufficient"] is True
+    assert judgement["level"] == "full"
+
+
+def test_assess_marks_uncertain_when_only_overlap():
+    citations = [
+        {"experience_id": "a", "span": [0, 2], "quote": "一月", "statement": "一月", "recorded_at": "t"},
+        {"experience_id": "b", "span": [0, 2], "quote": "一月", "statement": "一月", "recorded_at": "t"},
+    ]
+    edges = [{"relation": "temporal_overlap", "src_id": "a", "dst_id": "b"}]
+    judgement = association_read.assess("哪副耳机先买", citations, edges)
+    assert judgement["uncertain"] is True
+    assert judgement["sufficient"] is True
+
+
+def test_ask_answers_with_association(db_path):
+    conn, ids = _seed(db_path)
+    sysconn = _sys(db_path)
+    try:
+        _add_edge(sysconn, ids[0], ids[1])
+        result = association_read.ask(conn, sysconn, "一月和三月哪个先")
+        assert result["unanswerable"] is False
+        assert result["edges"]
+        assert {c["experience_id"] for c in result["citations"]} >= {ids[0], ids[1]}
+    finally:
+        sysconn.close()
+        conn.close()
+
+
+def test_ask_refuses_relation_question_without_edges(db_path):
+    """没有关联证据、又只覆盖到一条经历时，关联问题必须拒答（不许硬答）。"""
+    conn, ids = _seed(db_path)
+    sysconn = _sys(db_path)
+    try:
+        result = association_read.ask(conn, sysconn, "我一共买过哪几副耳机")
+        assert result["unanswerable"] is True
+        assert result["reason"] in ("relation_question_single_experience", "no_evidence")
+    finally:
+        sysconn.close()
+        conn.close()
+
+
+def test_ask_rejects_empty_query(db_path):
+    conn, _ = _seed(db_path)
+    sysconn = _sys(db_path)
+    try:
+        try:
+            association_read.ask(conn, sysconn, "   ")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("空查询应抛 ValueError")
+    finally:
+        sysconn.close()
+        conn.close()
+
+
+def test_p3_ask_unchanged(db_path):
+    """P4 不能改坏 P3：ask() 仍然按原逻辑工作。"""
+    from yisheng.services import read_service
+
+    conn, _ = _seed(db_path)
+    try:
+        result = read_service.ask(conn, "耳机", mode="template")
+        assert "unanswerable" in result
+        assert result["mode"] == "template"
+    finally:
+        conn.close()

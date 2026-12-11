@@ -1,0 +1,510 @@
+{
+  "summary": {
+    "single": {
+      "n": 12,
+      "pass_rate": 1.0
+    },
+    "paraphrase": {
+      "n": 15,
+      "pass_rate": 0.867
+    },
+    "adversarial": {
+      "n": 15,
+      "pass_rate": 1.0
+    },
+    "temporal": {
+      "n": 9,
+      "pass_rate": 1.0
+    },
+    "multi": {
+      "n": 9,
+      "pass_rate": 0.778
+    },
+    "all": {
+      "n": 60,
+      "pass_rate": 0.933
+    }
+  },
+  "results": [
+    {
+      "id": "a01",
+      "type": "adversarial",
+      "query": "量子计算机的退相干时间是多少",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a02",
+      "type": "adversarial",
+      "query": "明朝最后一个皇帝是谁",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a03",
+      "type": "adversarial",
+      "query": "股票的市盈率怎么计算",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a04",
+      "type": "adversarial",
+      "query": "红烧肉一般要炖多久",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a05",
+      "type": "adversarial",
+      "query": "明天上海的天气怎么样",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a06",
+      "type": "adversarial",
+      "query": "光在真空中的速度是多少",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a07",
+      "type": "adversarial",
+      "query": "第二次世界大战结束于哪一年",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a08",
+      "type": "adversarial",
+      "query": "怎么申请护照",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a09",
+      "type": "adversarial",
+      "query": "圆周率的前一百位",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a10",
+      "type": "adversarial",
+      "query": "标准钢琴有多少个琴键",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a11",
+      "type": "adversarial",
+      "query": "比特币的共识机制是什么",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a12",
+      "type": "adversarial",
+      "query": "太阳系一共有几颗行星",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a13",
+      "type": "adversarial",
+      "query": "零基础怎么学吉他",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a14",
+      "type": "adversarial",
+      "query": "中国的陆地国土面积是多少",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "a15",
+      "type": "adversarial",
+      "query": "厨房水龙头漏水怎么修",
+      "ok": true,
+      "ranked": 0,
+      "missing_targets": []
+    },
+    {
+      "id": "m01",
+      "type": "multi",
+      "query": "作者买过的耳机",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "m02",
+      "type": "multi",
+      "query": "作者折腾过的笔记本改造",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "m03",
+      "type": "multi",
+      "query": "俄罗斯的食品",
+      "ok": true,
+      "ranked": 2,
+      "missing_targets": []
+    },
+    {
+      "id": "m04",
+      "type": "multi",
+      "query": "装备使用体验",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "m05",
+      "type": "multi",
+      "query": "推荐的软件工具",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "m06",
+      "type": "multi",
+      "query": "城市和出行",
+      "ok": false,
+      "ranked": 1,
+      "missing_targets": []
+    },
+    {
+      "id": "m07",
+      "type": "multi",
+      "query": "便宜数码产品",
+      "ok": false,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "m08",
+      "type": "multi",
+      "query": "屏幕显示效果",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "m09",
+      "type": "multi",
+      "query": "吃的省钱经验",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b01",
+      "type": "paraphrase",
+      "query": "一个人回老家，发现小时候的伙伴完全变了",
+      "ok": false,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b02",
+      "type": "paraphrase",
+      "query": "输了还要给自己找台阶下的人",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b03",
+      "type": "paraphrase",
+      "query": "怀疑身边所有人都要害自己的记录",
+      "ok": false,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b04",
+      "type": "paraphrase",
+      "query": "小时候和伙伴夜里去看戏的经历",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b05",
+      "type": "paraphrase",
+      "query": "送别时家人默默为我做的事",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b06",
+      "type": "paraphrase",
+      "query": "夏夜在池塘边一个人走走",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b07",
+      "type": "paraphrase",
+      "query": "觉得日子过得太快",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b08",
+      "type": "paraphrase",
+      "query": "北方城市一年四季的变化",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b09",
+      "type": "paraphrase",
+      "query": "对年轻人思想方法的期望",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b10",
+      "type": "paraphrase",
+      "query": "清晨写下的短句",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b11",
+      "type": "paraphrase",
+      "query": "给笔记本做极限测试",
+      "ok": true,
+      "ranked": 4,
+      "missing_targets": []
+    },
+    {
+      "id": "b12",
+      "type": "paraphrase",
+      "query": "很便宜的小耳机",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b13",
+      "type": "paraphrase",
+      "query": "把电脑桌面装点得更个性化",
+      "ok": true,
+      "ranked": 3,
+      "missing_targets": []
+    },
+    {
+      "id": "b14",
+      "type": "paraphrase",
+      "query": "在几款耳机里做选择",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "b15",
+      "type": "paraphrase",
+      "query": "学生怎么把吃饭开销压到最低",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "s01",
+      "type": "single",
+      "query": "闰土和猹",
+      "ok": true,
+      "ranked": 1,
+      "missing_targets": []
+    },
+    {
+      "id": "s02",
+      "type": "single",
+      "query": "罗汉豆 社戏",
+      "ok": true,
+      "ranked": 1,
+      "missing_targets": []
+    },
+    {
+      "id": "s03",
+      "type": "single",
+      "query": "狂人 吃人",
+      "ok": true,
+      "ranked": 1,
+      "missing_targets": []
+    },
+    {
+      "id": "s04",
+      "type": "single",
+      "query": "阿Q 赵太爷",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "s05",
+      "type": "single",
+      "query": "父亲 月台 橘子",
+      "ok": true,
+      "ranked": 3,
+      "missing_targets": []
+    },
+    {
+      "id": "s06",
+      "type": "single",
+      "query": "荷塘 月色",
+      "ok": true,
+      "ranked": 3,
+      "missing_targets": []
+    },
+    {
+      "id": "s07",
+      "type": "single",
+      "query": "燕子去了",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "s08",
+      "type": "single",
+      "query": "北平 四季",
+      "ok": true,
+      "ranked": 1,
+      "missing_targets": []
+    },
+    {
+      "id": "s09",
+      "type": "single",
+      "query": "少年中国 胡适",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "s10",
+      "type": "single",
+      "query": "晨光 诗",
+      "ok": true,
+      "ranked": 3,
+      "missing_targets": []
+    },
+    {
+      "id": "s11",
+      "type": "single",
+      "query": "显卡 超频 4060",
+      "ok": true,
+      "ranked": 2,
+      "missing_targets": []
+    },
+    {
+      "id": "s12",
+      "type": "single",
+      "query": "军粮 午餐肉",
+      "ok": true,
+      "ranked": 2,
+      "missing_targets": []
+    },
+    {
+      "id": "t01",
+      "type": "temporal",
+      "query": "北平的秋天",
+      "ok": true,
+      "ranked": 4,
+      "missing_targets": []
+    },
+    {
+      "id": "t02",
+      "type": "temporal",
+      "query": "上周末去试驾了几台车",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "t03",
+      "type": "temporal",
+      "query": "一月份买的那副降噪耳机",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "t04",
+      "type": "temporal",
+      "query": "昨天看的那部电影",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "t05",
+      "type": "temporal",
+      "query": "前几天买到的军粮",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "t06",
+      "type": "temporal",
+      "query": "寒假坐高铁回家那趟路上",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "t07",
+      "type": "temporal",
+      "query": "大一下连续吃一个月挂面",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "t08",
+      "type": "temporal",
+      "query": "1937 年莫斯科的肉饼价格",
+      "ok": true,
+      "ranked": 5,
+      "missing_targets": []
+    },
+    {
+      "id": "t09",
+      "type": "temporal",
+      "query": "1949 年秘密访问西柏坡",
+      "ok": true,
+      "ranked": 2,
+      "missing_targets": []
+    }
+  ]
+}

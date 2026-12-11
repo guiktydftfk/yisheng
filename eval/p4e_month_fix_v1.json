@@ -1,0 +1,41 @@
+{
+  "edges": {
+    "with_time": 2,
+    "pairs": 1,
+    "written": 1,
+    "skipped_duplicate": 0
+  },
+  "items": [
+    {
+      "src_id": "5e909e6f-accc-46b3-a41c-a60be32986cd",
+      "dst_id": "75357a7e-a289-48ac-b9e2-da02bba73189",
+      "relation": "temporal_overlap",
+      "detail": "same_interval",
+      "evidence": [
+        {
+          "experience_id": "5e909e6f-accc-46b3-a41c-a60be32986cd",
+          "span": [
+            12,
+            14
+          ],
+          "quote": "一月"
+        },
+        {
+          "experience_id": "75357a7e-a289-48ac-b9e2-da02bba73189",
+          "span": [
+            0,
+            3
+          ],
+          "quote": "一月份"
+        }
+      ]
+    }
+  ],
+  "answer": {
+    "unanswerable": false,
+    "uncertain": true,
+    "level": "full",
+    "citations": 8,
+    "verbatim": true
+  }
+}

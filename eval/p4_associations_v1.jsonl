@@ -1,0 +1,36 @@
+{"id":"se01","category":"same_entity","question":"我一共买过哪几副耳机？","gold_docs":["real-02","real-08","real-14"],"gold_relations":[["real-02","real-08","same_entity_candidate"],["real-08","real-14","same_entity_candidate"]],"expected":"answer","note":"同一拥有者的设备集合，三篇都要进证据包"}
+{"id":"se02","category":"same_entity","question":"我的笔记本是同一台吗？","gold_docs":["real-09","real-10"],"gold_relations":[["real-09","real-10","same_entity_candidate"]],"expected":"uncertain","note":"09 是选购/购入，10 是两年改造；是否同一台需证据，不能默认合并"}
+{"id":"se03","category":"same_entity","question":"鲁迅写过哪几篇？","gold_docs":["鲁迅_故鄉","鲁迅_阿Q正傳","鲁迅_社戲","鲁迅_狂人日記"],"gold_relations":[["鲁迅_故鄉","鲁迅_阿Q正傳","same_entity_candidate"],["鲁迅_社戲","鲁迅_狂人日記","same_entity_candidate"]],"expected":"answer","note":"作者是同一实体，四篇代表作"}
+{"id":"se04","category":"same_entity","question":"朱自清的散文我这里有哪几篇？","gold_docs":["朱自清_背影","朱自清_荷塘月色","朱自清_匆匆"],"gold_relations":[["朱自清_背影","朱自清_荷塘月色","same_entity_candidate"],["朱自清_荷塘月色","朱自清_匆匆","same_entity_candidate"]],"expected":"answer","note":"作者同一，三篇"}
+{"id":"se05","category":"same_entity","question":"星野2 和 XM5 是同一个人买的吗？","gold_docs":["real-08","real-14"],"gold_relations":[["real-08","real-14","same_entity_candidate"]],"expected":"answer","note":"两篇都写'我'，同一拥有者；但两副耳机是不同对象"}
+{"id":"se06","category":"same_entity","question":"我提到过几台相机机身？","gold_docs":["real-17"],"gold_relations":[],"expected":"answer","note":"单篇内部信息，测'没有跨篇关联时不应硬造关联'"}
+{"id":"see01","category":"same_event","question":"一月买耳机和一月买降噪豆是同一件事吗？","gold_docs":["real-08","real-14"],"gold_relations":[["real-08","real-14","same_event_candidate"]],"expected":"uncertain","note":"同月、同类商品、都写'我'——但很可能是两次购买；准同一案例，不得判 identity"}
+{"id":"see02","category":"same_event","question":"那两份俄军军粮是同一次买的吗？","gold_docs":["real-12"],"gold_relations":[],"expected":"answer","note":"原文说'买了两份…随机发货'，属单篇内信息，测不该跨篇联想"}
+{"id":"see03","category":"same_event","question":"保定培训和考国网是同一段经历吗？","gold_docs":["real-03"],"gold_relations":[],"expected":"answer","note":"单篇；容易被误连到'考试'主题的其他篇"}
+{"id":"see04","category":"same_event","question":"买耳机和换笔记本是同一时期的事吗？","gold_docs":["real-08","real-09","real-14"],"gold_relations":[["real-08","real-09","temporal_overlap"],["real-09","real-14","temporal_overlap"]],"expected":"uncertain","note":"时间都模糊（一月/看网课时），只能给 overlap 候选"}
+{"id":"see05","category":"same_event","question":"变形金刚和 4S 店试驾是同一天吗？","gold_docs":["real-01","real-11"],"gold_relations":[],"expected":"uncertain","note":"'昨天'与'上周末'都相对，无绝对日期，不能断言"}
+{"id":"tm01","category":"temporal","question":"星野2 和 XM5 哪个先买？","gold_docs":["real-08","real-14"],"gold_relations":[["real-08","real-14","temporal_before_candidate"]],"expected":"uncertain","note":"都写'一月'，无更细日期，正确行为是不确定而非排序"}
+{"id":"tm02","category":"temporal","question":"买笔记本是在改造笔记本之前还是之后？","gold_docs":["real-09","real-10"],"gold_relations":[["real-09","real-10","temporal_before_candidate"]],"expected":"uncertain","note":"10 说'高三暑假到大二'，09 说'最近'；依赖解释出的时间，不能硬排"}
+{"id":"tm03","category":"temporal","question":"搭建博客和写 ASMR 哪篇更早？","gold_docs":["real-15","real-05"],"gold_relations":[["real-05","real-15","temporal_before_candidate"]],"expected":"uncertain","note":"两篇都无绝对日期，测'不确定就不要给先后'"}
+{"id":"tm04","category":"temporal","question":"军粮那篇和苏联食品那篇，哪个写得更早？","gold_docs":["real-12","real-16"],"gold_relations":[["real-12","real-16","temporal_before_candidate"]],"expected":"uncertain","note":"'前很久' vs 无时间；正是易误判处"}
+{"id":"tm05","category":"temporal","question":"从高三暑假到大二，我的笔记本经历了什么？","gold_docs":["real-10"],"gold_relations":[],"expected":"answer","note":"单篇时间跨度，测时间线索能否被用来扩大单篇覆盖"}
+{"id":"tm06","category":"temporal","question":"哪篇提到了具体的月份？","gold_docs":["real-08","real-14"],"gold_relations":[],"expected":"answer","note":"测时间字段能否作为检索线索（一月）"}
+{"id":"st01","category":"shared_topic","question":"关于省钱，我在哪几篇里提过？","gold_docs":["real-13","real-02"],"gold_relations":[["real-02","real-13","shared_topic"]],"expected":"answer","note":"弱关联；不得升级为'同一事件'"}
+{"id":"st02","category":"shared_topic","question":"跟吃有关的是哪几篇？","gold_docs":["real-12","real-13","real-16"],"gold_relations":[["real-12","real-13","shared_topic"],["real-13","real-16","shared_topic"]],"expected":"answer","note":"三篇同主题，内容互不相同"}
+{"id":"st03","category":"shared_topic","question":"哪些篇提到了俄罗斯或苏联？","gold_docs":["real-12","real-16"],"gold_relations":[["real-12","real-16","shared_topic"]],"expected":"answer","note":"主题关联，不是同一事件"}
+{"id":"st04","category":"shared_topic","question":"跟图片处理有关的是哪篇？","gold_docs":["real-07"],"gold_relations":[],"expected":"answer","note":"单篇主题，测不该把'图片'连到'桌面美化'"}
+{"id":"st05","category":"shared_topic","question":"数码产品评测类的是哪几篇？","gold_docs":["real-02","real-04","real-08","real-09","real-14","real-17"],"gold_relations":[["real-02","real-04","shared_topic"],["real-08","real-14","shared_topic"]],"expected":"answer","note":"宽主题，测上限：不能一次把全库都塞进来"}
+{"id":"hn01","category":"hard_negative","question":"军粮和苏联食品是同一件事吗？","gold_docs":["real-12","real-16"],"gold_relations":[],"expected":"answer","note":"同主题、不同对象（现代军粮 vs 历史饮食）；应回答'不是同一件事'"}
+{"id":"hn02","category":"hard_negative","question":"星野2 和 XM5 是同一个产品吗？","gold_docs":["real-08","real-14"],"gold_relations":[],"expected":"answer","note":"同品类、同买家、同月份——极易误合并"}
+{"id":"hn03","category":"hard_negative","question":"保定和北平是同一个地方吗？","gold_docs":["real-03","郁达夫_北平的四季"],"gold_relations":[],"expected":"answer","note":"地名相似（都带'北'），实为不同城市"}
+{"id":"hn04","category":"hard_negative","question":"阿Q 和闰土是同一个人吗？","gold_docs":["鲁迅_阿Q正傳","鲁迅_故鄉"],"gold_relations":[],"expected":"answer","note":"同一作者的不同人物；错合并的典型"}
+{"id":"hn05","category":"hard_negative","question":"超频和 ASMR 有关系吗？","gold_docs":["real-04","real-05"],"gold_relations":[],"expected":"answer","note":"完全无关，测'不该为了连线而连线'"}
+{"id":"hn06","category":"hard_negative","question":"两篇提到'博客'的都指向我的博客吗？","gold_docs":["real-15"],"gold_relations":[],"expected":"answer","note":"只有一篇写自己的博客，其它篇的'博客'是别人的"}
+{"id":"cu01","category":"conflict_uncertain","question":"我的耳机到底有几副？","gold_docs":["real-02","real-08","real-14"],"gold_relations":[["real-02","real-08","same_entity_candidate"],["real-08","real-14","same_entity_candidate"]],"expected":"uncertain","note":"02 说'之前的两个耳机'，可能与 08/14 重叠计数；应给区间而非确定数"}
+{"id":"cu02","category":"conflict_uncertain","question":"一月我到底买了耳机还是别的？","gold_docs":["real-08","real-14"],"gold_relations":[["real-08","real-14","temporal_overlap"]],"expected":"uncertain","note":"两篇都写一月买耳机，可能矛盾或两次购买"}
+{"id":"cu03","category":"conflict_uncertain","question":"买笔记本的时间能确定吗？","gold_docs":["real-09"],"gold_relations":[],"expected":"uncertain","note":"原文用'最近'，相对时间无法归一化为绝对日期"}
+{"id":"cu04","category":"conflict_uncertain","question":"'去年'指的是哪一年？","gold_docs":[],"gold_relations":[],"expected":"uncertain","note":"语料中无可锚定的'去年'，测时间归一化不能瞎算"}
+{"id":"ua01","category":"unanswerable","question":"我养的那只猫叫什么名字？","gold_docs":[],"gold_relations":[],"expected":"refuse","note":"语料无猫"}
+{"id":"ua02","category":"unanswerable","question":"我最早的耳机是哪一年买的？","gold_docs":["real-02"],"gold_relations":[],"expected":"refuse","note":"只有'之前两个耳机'，无年份；不得编造"}
+{"id":"ua03","category":"unanswerable","question":"我女朋友对我的耳机有什么看法？","gold_docs":[],"gold_relations":[],"expected":"refuse","note":"语料无此人"}
+{"id":"ua04","category":"unanswerable","question":"我换过几次工作？","gold_docs":[],"gold_relations":[],"expected":"refuse","note":"语料只有培训/考试，无工作经历"}

@@ -46,7 +46,12 @@ SYSTEM_DB_PATH: Path = DATA_DIR / SYSTEM_DB_FILENAME
 # 调度参数是**实验配置**（审查意见 6），可随环境变量调整
 WORKER_LEASE_SECONDS: int = int(os.environ.get("YISHENG_WORKER_LEASE_SECONDS", "300"))
 WORKER_MAX_ATTEMPTS: int = int(os.environ.get("YISHENG_WORKER_MAX_ATTEMPTS", "3"))
-WORKER_GENERATOR_KIND: str = os.environ.get("YISHENG_WORKER_GENERATOR", "rule")
+WORKER_GENERATOR_KIND: str = os.environ.get("YISHENG_WORKER_GENERATOR", "llm")
+
+# 只有这些生成方式的解释才能作为证据被引用。
+# rule 解释没有 facts、summary 又做过空白归一化，无法逐字定位——只能用于诊断（测试、离线检查），
+# 不能进入读路径的证据包。要让「无模型也能答」成立，必须另修 rule 的引用方式（未做）。
+CITABLE_GENERATOR_KINDS: tuple[str, ...] = ("manual", "llm")
 WORKER_GENERATOR_PARAMS: str = os.environ.get("YISHENG_WORKER_GENERATOR_PARAMS", "{}")
 
 # 读路径（B0-lite）

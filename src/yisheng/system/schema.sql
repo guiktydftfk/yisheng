@@ -69,3 +69,61 @@ CREATE TABLE IF NOT EXISTS snapshots (
     policy_config  TEXT,
     created_at     TEXT NOT NULL
 );
+
+-- ---------------------------------------------------------------------------
+-- P4 关联记忆（2026-12-08）
+--
+-- 放在系统库而不是主库：主库的表集合被冻结测试写死为 4 张，关联是**派生物**
+-- （可重建、可清空），不应进入"真相来源"。
+--
+-- 设计要点（见 docs/P4-阶段性任务清单-20261208.md §五）：
+--   * 端点只允许 experience / interpretation / fact 三类；fact 用
+--     (id + item_path='facts[i]') 复合定位，因为事实没有独立 ID。
+--   * relation / status 用 CHECK 写成**封闭集合**，新增类型必须改这里。
+--   * 双时间：valid_at/invalid_at 是"世界里何时为真"，asserted_at/retired_at
+--     是"系统何时知道/不再采信"。追加式：不 UPDATE 旧区间，新证据写新行。
+--   * evidence_refs 必填：没有可定位证据的关联不能只靠模型置信度存在。
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS associations (
+    id                TEXT PRIMARY KEY,
+    src_kind          TEXT NOT NULL CHECK (src_kind IN ('experience', 'interpretation', 'fact')),
+    src_id            TEXT NOT NULL,
+    src_item_path     TEXT,
+    dst_kind          TEXT NOT NULL CHECK (dst_kind IN ('experience', 'interpretation', 'fact')),
+    dst_id            TEXT NOT NULL,
+    dst_item_path     TEXT,
+    relation          TEXT NOT NULL CHECK (relation IN (
+                          'temporal_before', 'temporal_after', 'temporal_overlap',
+                          'same_entity_candidate', 'same_event_candidate',
+                          'shared_topic', 'related_to')),
+    relation_detail   TEXT,
+    status            TEXT NOT NULL CHECK (status IN (
+                          'candidate', 'confirmed', 'rejected', 'retired', 'superseded')),
+    evidence_refs     TEXT NOT NULL,
+    valid_at          TEXT,
+    invalid_at        TEXT,
+    asserted_at       TEXT NOT NULL,
+    retired_at        TEXT,
+    retired_reason    TEXT,
+    supersedes        TEXT,
+    generator_kind    TEXT NOT NULL CHECK (generator_kind IN ('rule', 'llm', 'manual')),
+    generator_version TEXT,
+    generator_params  TEXT,
+    generator_meta    TEXT,
+    confirmed_by      TEXT,
+    derived_from      TEXT
+);
+
+-- 同一对端点 + 同一关系，只允许一条"活着"的记录。
+-- 失效（retired_at 非空）后可以再写新行，历史不删。
+CREATE UNIQUE INDEX IF NOT EXISTS idx_assoc_live ON associations(
+    src_kind, src_id, COALESCE(src_item_path, ''),
+    dst_kind, dst_id, COALESCE(dst_item_path, ''),
+    relation
+) WHERE retired_at IS NULL AND status IN ('candidate', 'confirmed');
+
+CREATE INDEX IF NOT EXISTS idx_assoc_src ON associations(src_kind, src_id);
+CREATE INDEX IF NOT EXISTS idx_assoc_dst ON associations(dst_kind, dst_id);
+CREATE INDEX IF NOT EXISTS idx_assoc_status ON associations(status, asserted_at);
+

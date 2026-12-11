@@ -25,6 +25,12 @@ from datetime import date, datetime, timedelta
 
 _CN_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "日": 7, "天": 7, "七": 7}
 
+# 中文月份（"一月"…"十二月"）
+_CN_MONTHS = {
+    "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6,
+    "七": 7, "八": 8, "九": 9, "十": 10, "十一": 11, "十二": 12,
+}
+
 # 节气的近似日期（月, 日）
 _LICHUN = (2, 4)
 _LIXIA = (5, 5)
@@ -48,6 +54,26 @@ def _season_range(year: int, season: str) -> tuple[date, date]:
         return _d(*_LIQIU, year), _d(*_LIDONG, year) - timedelta(days=1)
     # 冬：立冬 → 次年立春前一天
     return _d(*_LIDONG, year), _d(*_LICHUN, year + 1) - timedelta(days=1)
+
+
+def _month_number(token: str) -> int | None:
+    """"一月"…"十二月" 或 "1"…"12" 转月份；非法返回 None。"""
+    if token.isdigit():
+        value = int(token)
+        return value if 1 <= value <= 12 else None
+    return _CN_MONTHS.get(token)
+
+
+def _month_result(year: int, month: int, *, year_assumed: bool) -> dict:
+    """按月份给区间；year_assumed 表示年份来自记录时间而非原文。"""
+    start = date(year, month, 1)
+    end = date(year + (month == 12), 1 if month == 12 else month + 1, 1) - timedelta(days=1)
+    return {
+        "resolved": start.isoformat(),
+        "precision": "month",
+        "range": [start.isoformat(), end.isoformat()],
+        "year_assumed": year_assumed,
+    }
 
 
 def _weekday(text: str) -> int | None:
@@ -147,6 +173,22 @@ def _resolve_single(text: str, reference: date) -> dict:
         else:  # "周三" / "这周三"：指本周
             target = monday + timedelta(days=weekday)
         return {"resolved": target.isoformat(), "precision": "day", "range": [target.isoformat(), target.isoformat()]}
+
+    # 6.5) 年偏移 + 月：去年三月 / 今年十二月
+    match = re.search(r"(去年|今年|明年)\s*(十[一二]|[一二三四五六七八九十]|\d{1,2})\s*月(?:份)?", text)
+    if match:
+        shift = {"去年": -1, "今年": 0, "明年": 1}[match.group(1)]
+        month = _month_number(match.group(2))
+        if month:
+            return _month_result(reference.year + shift, month, year_assumed=False)
+
+    # 6.6) 只有月份：一月 / 一月份 / 12月
+    # 年份取记录时间所在年，并在字段里标明"年份是假设的"，不假装精确。
+    match = re.search(r"(?<![\d年])(十[一二三四五六七八九]?|[一二三四五六七八九]|\d{1,2})\s*月(?:份)?", text)
+    if match:
+        month = _month_number(match.group(1))
+        if month:
+            return _month_result(reference.year, month, year_assumed=True)
 
     # 7) 月粒度：上个月 / 这个月
     if "上个月" in text or "上月" in text:

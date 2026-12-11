@@ -1,0 +1,23 @@
+{
+  "edges": 45,
+  "audit_sample": 20,
+  "audit_precision": 1.0,
+  "error_bridges": 0,
+  "latency_ms": {
+    "p50": 10.3,
+    "p95": 11.8
+  },
+  "migration_drill": {
+    "tables_after_connect": [
+      "associations",
+      "events",
+      "policies",
+      "snapshots",
+      "tasks"
+    ],
+    "dropped": true,
+    "recreated_on_reconnect": true,
+    "main_db_hash_unchanged": true,
+    "backup_created": true
+  }
+}

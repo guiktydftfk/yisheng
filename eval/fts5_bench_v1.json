@@ -1,0 +1,33 @@
+{
+  "stats": {
+    "multi": {
+      "n": 9,
+      "current": 7,
+      "fts5": 7
+    },
+    "paraphrase": {
+      "n": 15,
+      "current": 13,
+      "fts5": 13
+    },
+    "single": {
+      "n": 12,
+      "current": 12,
+      "fts5": 12
+    },
+    "temporal": {
+      "n": 9,
+      "current": 9,
+      "fts5": 9
+    }
+  },
+  "total": {
+    "n": 45,
+    "current": 41,
+    "fts5": 41,
+    "p50_current_ms": 3.48,
+    "p50_fts5_ms": 0.28,
+    "mean_current_ms": 3.49,
+    "mean_fts5_ms": 0.29
+  }
+}

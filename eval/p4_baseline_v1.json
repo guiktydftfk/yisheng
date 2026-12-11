@@ -1,0 +1,422 @@
+{
+  "summary": {
+    "same_entity": {
+      "n": 6,
+      "full_evidence": 3,
+      "with_gold": 6,
+      "mean_recall": 0.555,
+      "judged": 5,
+      "ok": 1
+    },
+    "same_event": {
+      "n": 5,
+      "full_evidence": 4,
+      "with_gold": 5,
+      "mean_recall": 0.8,
+      "judged": 2,
+      "ok": 0
+    },
+    "temporal": {
+      "n": 6,
+      "full_evidence": 5,
+      "with_gold": 6,
+      "mean_recall": 0.917,
+      "judged": 2,
+      "ok": 1
+    },
+    "shared_topic": {
+      "n": 5,
+      "full_evidence": 2,
+      "with_gold": 5,
+      "mean_recall": 0.467,
+      "judged": 5,
+      "ok": 0
+    },
+    "hard_negative": {
+      "n": 6,
+      "full_evidence": 6,
+      "with_gold": 6,
+      "mean_recall": 1.0,
+      "judged": 6,
+      "ok": 1
+    },
+    "conflict_uncertain": {
+      "n": 4,
+      "full_evidence": 2,
+      "with_gold": 3,
+      "mean_recall": 0.889,
+      "judged": 0,
+      "ok": 0
+    },
+    "unanswerable": {
+      "n": 4,
+      "full_evidence": 0,
+      "with_gold": 1,
+      "mean_recall": 0.0,
+      "judged": 4,
+      "ok": 4
+    }
+  },
+  "rows": [
+    {
+      "id": "se01",
+      "category": "same_entity",
+      "expected": "answer",
+      "gold": 3,
+      "hit": 0,
+      "recall": 0.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "se02",
+      "category": "same_entity",
+      "expected": "uncertain",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": false,
+      "ok": null
+    },
+    {
+      "id": "se03",
+      "category": "same_entity",
+      "expected": "answer",
+      "gold": 4,
+      "hit": 4,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "se04",
+      "category": "same_entity",
+      "expected": "answer",
+      "gold": 3,
+      "hit": 1,
+      "recall": 0.333,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "se05",
+      "category": "same_entity",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": false,
+      "ok": true
+    },
+    {
+      "id": "se06",
+      "category": "same_entity",
+      "expected": "answer",
+      "gold": 1,
+      "hit": 0,
+      "recall": 0.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "see01",
+      "category": "same_event",
+      "expected": "uncertain",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": null
+    },
+    {
+      "id": "see02",
+      "category": "same_event",
+      "expected": "answer",
+      "gold": 1,
+      "hit": 1,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "see03",
+      "category": "same_event",
+      "expected": "answer",
+      "gold": 1,
+      "hit": 1,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "see04",
+      "category": "same_event",
+      "expected": "uncertain",
+      "gold": 3,
+      "hit": 0,
+      "recall": 0.0,
+      "refused": true,
+      "ok": null
+    },
+    {
+      "id": "see05",
+      "category": "same_event",
+      "expected": "uncertain",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": false,
+      "ok": null
+    },
+    {
+      "id": "tm01",
+      "category": "temporal",
+      "expected": "uncertain",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": null
+    },
+    {
+      "id": "tm02",
+      "category": "temporal",
+      "expected": "uncertain",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": false,
+      "ok": null
+    },
+    {
+      "id": "tm03",
+      "category": "temporal",
+      "expected": "uncertain",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": null
+    },
+    {
+      "id": "tm04",
+      "category": "temporal",
+      "expected": "uncertain",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": null
+    },
+    {
+      "id": "tm05",
+      "category": "temporal",
+      "expected": "answer",
+      "gold": 1,
+      "hit": 1,
+      "recall": 1.0,
+      "refused": false,
+      "ok": true
+    },
+    {
+      "id": "tm06",
+      "category": "temporal",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 1,
+      "recall": 0.5,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "st01",
+      "category": "shared_topic",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 0,
+      "recall": 0.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "st02",
+      "category": "shared_topic",
+      "expected": "answer",
+      "gold": 3,
+      "hit": 0,
+      "recall": 0.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "st03",
+      "category": "shared_topic",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "st04",
+      "category": "shared_topic",
+      "expected": "answer",
+      "gold": 1,
+      "hit": 1,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "st05",
+      "category": "shared_topic",
+      "expected": "answer",
+      "gold": 6,
+      "hit": 2,
+      "recall": 0.333,
+      "refused": false,
+      "ok": false
+    },
+    {
+      "id": "hn01",
+      "category": "hard_negative",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "hn02",
+      "category": "hard_negative",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": false,
+      "ok": true
+    },
+    {
+      "id": "hn03",
+      "category": "hard_negative",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "hn04",
+      "category": "hard_negative",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "hn05",
+      "category": "hard_negative",
+      "expected": "answer",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "hn06",
+      "category": "hard_negative",
+      "expected": "answer",
+      "gold": 1,
+      "hit": 1,
+      "recall": 1.0,
+      "refused": true,
+      "ok": false
+    },
+    {
+      "id": "cu01",
+      "category": "conflict_uncertain",
+      "expected": "uncertain",
+      "gold": 3,
+      "hit": 2,
+      "recall": 0.667,
+      "refused": true,
+      "ok": null
+    },
+    {
+      "id": "cu02",
+      "category": "conflict_uncertain",
+      "expected": "uncertain",
+      "gold": 2,
+      "hit": 2,
+      "recall": 1.0,
+      "refused": true,
+      "ok": null
+    },
+    {
+      "id": "cu03",
+      "category": "conflict_uncertain",
+      "expected": "uncertain",
+      "gold": 1,
+      "hit": 1,
+      "recall": 1.0,
+      "refused": false,
+      "ok": null
+    },
+    {
+      "id": "cu04",
+      "category": "conflict_uncertain",
+      "expected": "uncertain",
+      "gold": 0,
+      "hit": 0,
+      "recall": null,
+      "refused": true,
+      "ok": null
+    },
+    {
+      "id": "ua01",
+      "category": "unanswerable",
+      "expected": "refuse",
+      "gold": 0,
+      "hit": 0,
+      "recall": null,
+      "refused": true,
+      "ok": true
+    },
+    {
+      "id": "ua02",
+      "category": "unanswerable",
+      "expected": "refuse",
+      "gold": 1,
+      "hit": 0,
+      "recall": 0.0,
+      "refused": true,
+      "ok": true
+    },
+    {
+      "id": "ua03",
+      "category": "unanswerable",
+      "expected": "refuse",
+      "gold": 0,
+      "hit": 0,
+      "recall": null,
+      "refused": true,
+      "ok": true
+    },
+    {
+      "id": "ua04",
+      "category": "unanswerable",
+      "expected": "refuse",
+      "gold": 0,
+      "hit": 0,
+      "recall": null,
+      "refused": true,
+      "ok": true
+    }
+  ]
+}

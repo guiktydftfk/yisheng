@@ -70,6 +70,12 @@ SELECT COALESCE(outcome, 'unknown') AS o, COUNT(*) AS n FROM events GROUP BY o
 -- name: cov.meta_by_experience
 SELECT generator_meta FROM interpretations WHERE experience_id = :experience_id
 
+-- name: cov.head_generator
+SELECT i.generator_kind AS kind
+  FROM interpretation_heads h
+  JOIN interpretations i ON i.id = h.interpretation_id
+ WHERE h.experience_id = :experience_id
+
 -- name: cov.version_count
 SELECT COUNT(*) AS n FROM interpretations WHERE experience_id = :experience_id
 
@@ -98,7 +104,7 @@ SELECT id, content, recorded_at, sequence FROM experiences
 SELECT id FROM experiences ORDER BY sequence ASC
 
 -- name: read.interpretations
-SELECT id, content FROM interpretations
+SELECT id, content, generator_kind FROM interpretations
  WHERE experience_id = :experience_id
  ORDER BY recorded_at ASC
  LIMIT :limit
@@ -107,3 +113,50 @@ SELECT COUNT(*) AS n, AVG(LENGTH(content)) AS avgdl FROM experiences
 
 -- name: bm25.df
 SELECT COUNT(*) AS n FROM experiences WHERE content LIKE :like
+-- name: assoc.insert
+INSERT INTO associations (
+  id, src_kind, src_id, src_item_path, dst_kind, dst_id, dst_item_path,
+  relation, relation_detail, status, evidence_refs,
+  valid_at, invalid_at, asserted_at, supersedes,
+  generator_kind, generator_version, generator_params, generator_meta,
+  confirmed_by, derived_from
+) VALUES (
+  :id, :src_kind, :src_id, :src_item_path, :dst_kind, :dst_id, :dst_item_path,
+  :relation, :relation_detail, :status, :evidence_refs,
+  :valid_at, :invalid_at, :asserted_at, :supersedes,
+  :generator_kind, :generator_version, :generator_params, :generator_meta,
+  :confirmed_by, :derived_from
+)
+
+-- name: assoc.retire
+UPDATE associations SET status = 'retired', retired_at = :at, retired_reason = :reason
+ WHERE id = :id
+
+-- name: assoc.live_by_src
+SELECT * FROM associations
+ WHERE src_kind = :kind AND src_id = :id
+   AND COALESCE(src_item_path, '') = :item_path
+   AND retired_at IS NULL AND status IN ('candidate', 'confirmed')
+ ORDER BY asserted_at DESC
+
+-- name: assoc.counts
+SELECT status, COUNT(*) AS n FROM associations GROUP BY status
+
+-- name: assoc.drop_table
+DROP TABLE IF EXISTS associations
+-- name: assoc.between_pair
+SELECT * FROM associations
+ WHERE retired_at IS NULL AND status IN ('candidate', 'confirmed')
+   AND ((src_kind = 'experience' AND src_id = :a AND dst_kind = 'experience' AND dst_id = :b)
+     OR (src_kind = 'experience' AND src_id = :b AND dst_kind = 'experience' AND dst_id = :a))
+-- name: assoc.time_records
+SELECT e.id AS id, e.content AS content, i.content AS interp
+  FROM experiences e
+  JOIN interpretation_heads h ON h.experience_id = e.id
+  JOIN interpretations i ON i.id = h.interpretation_id
+
+-- name: assoc.experience_by_id
+SELECT * FROM experiences WHERE id = :id
+
+-- name: assoc.interpretation_by_id
+SELECT id, content FROM interpretations WHERE id = :id

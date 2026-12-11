@@ -1,0 +1,244 @@
+"""P4-D：关联扩展读路径。
+
+流程（在 P3 之上加一层，不改 P3）：
+
+    问题 → P3 初始检索 → 取关联（1 跳，有上限）→ 校验状态与证据
+         → 组证据包 → 充分性判定 → 答 / 降范围 / 拒答（可标"不确定"）
+
+与 P3 的关键差别：**充分性判定不看"引文里命中几个检索词"**。
+关联类问题（"哪几篇""同一件事""哪个先"）的词本来就很少出现在引文里，
+用 P3 的门槛会把所有关联问题误杀（基线：78% 被拒答）。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from yisheng import config
+from yisheng.services import read_service
+from yisheng.system import associations
+from yisheng.system import sql as store_sql
+
+# 这些词说明用户在问"关系"，而不是问"某条经历里写了什么"
+RELATION_CUES = (
+    "同一", "一件", "哪几", "哪些", "哪个先", "先后", "之前", "之后",
+    "关系", "有关", "都", "分别", "还是", "是不是",
+)
+ORDER_CUES = ("哪个先", "先后", "之前", "之后", "更早", "更晚", "先买", "先到", "先换", "先看")
+
+
+def expand(
+    conn: Any,
+    sysconn: Any,
+    query: str,
+    *,
+    limit: int = 5,
+    seed_limit: int | None = None,
+    max_hops: int = 1,
+    max_expanded: int = 8,
+    max_edges_per_node: int = 4,
+) -> dict:
+    """初始检索 + 有限关联扩展。只采信 candidate/confirmed。
+
+    seed_limit 允许比最终答案条数更宽（与 P3 的 ask 一致：先宽召回再按证据过滤），
+    否则关联扩展的入口太窄，扩展无从谈起。
+    """
+    seeds = read_service.retrieve(conn, query, limit=seed_limit or limit)
+    seed_ids = [row["id"] for row in seeds]
+
+    edges: list[dict] = []
+    expanded: list[str] = []
+    seen: set[str] = set(seed_ids)
+
+    frontier = list(seed_ids)
+    for _ in range(max(0, max_hops)):
+        next_frontier: list[str] = []
+        for node in frontier:
+            live = associations.live(sysconn, "experience", node)[:max_edges_per_node]
+            for row in live:
+                src, dst = row["src_id"], row["dst_id"]
+                other = dst if src == node else src
+                edges.append(
+                    {
+                        "id": row["id"],
+                        "src_id": src,
+                        "dst_id": dst,
+                        "relation": row["relation"],
+                        "relation_detail": row["relation_detail"],
+                        "status": row["status"],
+                    }
+                )
+                if other in seen:
+                    continue
+                if len(expanded) >= max_expanded:
+                    continue
+                seen.add(other)
+                expanded.append(other)
+                next_frontier.append(other)
+        frontier = next_frontier
+
+    return {
+        "seed_ids": seed_ids,
+        "expanded_ids": expanded,
+        "edges": edges,
+        "limits": {
+            "max_hops": max_hops,
+            "max_expanded": max_expanded,
+            "max_edges_per_node": max_edges_per_node,
+        },
+    }
+
+
+def _citations_for(
+    conn: Any,
+    experience_ids: list[str],
+    tokens: list[str],
+    *,
+    allow_summary_fallback: bool = False,
+) -> list[dict]:
+    """按给定经历取引文（跨版本取事实，与 P3 同一套自检）。"""
+    out: list[dict] = []
+    for experience_id in experience_ids:
+        experience = conn.execute(
+            store_sql.get("assoc.experience_by_id"), {"id": experience_id}
+        ).fetchone()
+        if experience is None:
+            continue
+        experience = dict(experience)
+        versions = conn.execute(
+            store_sql.get("read.interpretations"),
+            {"experience_id": experience_id, "limit": config.ASK_MAX_VERSIONS},
+        ).fetchall()
+        if not versions:
+            continue
+        citable = [
+            row for row in versions if row["generator_kind"] in config.CITABLE_GENERATOR_KINDS
+        ]
+        if not citable:
+            continue
+        found: list[dict] = []
+        for row in citable:
+            found.extend(read_service._fact_citations(experience, dict(row), tokens))
+        if not found and allow_summary_fallback:
+            found = read_service._summary_citation(experience, dict(citable[-1]))
+        out.extend(found)
+    return out
+
+
+def assess(query: str, citations: list[dict], edges: list[dict]) -> dict:
+    """关系充分性：证据覆盖了几条经历？它们之间有没有证据支持的关系？"""
+    covered = {item["experience_id"] for item in citations}
+    asks_relation = any(cue in query for cue in RELATION_CUES)
+    asks_order = any(cue in query for cue in ORDER_CUES)
+
+    if not covered:
+        return {"level": "none", "sufficient": False, "asks_relation": asks_relation, "asks_order": asks_order,
+                "covered": 0, "edges": len(edges), "reason": "no_evidence"}
+
+    if len(covered) >= 2 and edges:
+        level, sufficient, reason = "full", True, "multi_experience_with_edges"
+    elif len(covered) >= 2 and not asks_relation:
+        level, sufficient, reason = "full", True, "multi_experience"
+    elif len(covered) >= 2:
+        level, sufficient, reason = "partial", True, "multi_experience_without_edges"
+    elif asks_relation:
+        level, sufficient, reason = "insufficient", False, "relation_question_single_experience"
+    else:
+        level, sufficient, reason = "full", True, "single_experience"
+
+    inner = [
+        edge for edge in edges
+        if edge["src_id"] in covered and edge["dst_id"] in covered
+    ]
+    uncertain = bool(
+        asks_order
+        and inner
+        and all(edge["relation"] == "temporal_overlap" for edge in inner)
+    )
+    return {
+        "level": level,
+        "sufficient": sufficient,
+        "asks_relation": asks_relation,
+        "asks_order": asks_order,
+        "covered": len(covered),
+        "edges": len(edges),
+        "uncertain": uncertain,
+        "reason": reason,
+    }
+
+
+def ask(
+    conn: Any,
+    sysconn: Any,
+    query: str,
+    *,
+    limit: int | None = None,
+    max_hops: int = 1,
+) -> dict:
+    """带关联扩展的读路径（模板回答；不新增端点，供 /ask 内部复用）。"""
+    q = (query or "").strip()
+    if not q:
+        raise ValueError("查询不能为空")
+    if len(q) > config.ASK_MAX_QUERY_CHARS:
+        raise ValueError(f"查询过长（>{config.ASK_MAX_QUERY_CHARS} 字符）")
+
+    take = limit if limit is not None else config.ASK_DEFAULT_LIMIT
+    take = max(1, min(take, config.ASK_MAX_LIMIT))
+
+    tokens = read_service._tokens(q)
+    expanded = expand(conn, sysconn, q, limit=take, seed_limit=max(take * 4, 10), max_hops=max_hops)
+    ids = expanded["seed_ids"] + expanded["expanded_ids"]
+    # 关联类问题问的是"它们之间什么关系"，不要求引文里出现问题词；
+    # 否则会出现"检索到了但对不上词 → 全被过滤 → 拒答"（基线里 78% 的拒答就是这么来的）。
+    asks_relation = any(cue in q for cue in RELATION_CUES)
+    citations = _citations_for(conn, ids, tokens)
+    # 关联问题：先按词取（保精度）；若覆盖不到两条经历，再放宽为"该经历的全部事实"
+    if asks_relation and len({item["experience_id"] for item in citations}) < 2:
+        wider = _citations_for(conn, ids, [], allow_summary_fallback=True)
+        if len({item["experience_id"] for item in wider}) > len({item["experience_id"] for item in citations}):
+            citations = wider
+
+    unique: dict[str, dict] = {}
+    for item in citations:
+        start, end = item["span"]
+        unique.setdefault(f"{item['experience_id']}:{start}:{end}:{item['quote']}", item)
+    ordered = sorted(unique.values(), key=lambda item: str(item["recorded_at"]), reverse=True)[: max(take * 4, 12)]
+
+    judgement = assess(q, ordered, expanded["edges"])
+
+    if not ordered or not judgement["sufficient"]:
+        return {
+            "mode": "template",
+            "answer": "记忆中没有找到足够的关联证据，无法回答这个问题。"
+            if judgement["level"] != "none"
+            else "没有找到与这个问题相关的记录。",
+            "citations": ordered,
+            "edges": expanded["edges"],
+            "sufficiency": judgement,
+            "unanswerable": True,
+            "reason": judgement["reason"],
+            "tokens": tokens,
+            "scanned": len(ids),
+        }
+
+    if judgement["uncertain"]:
+        answer = "现有记录只能确定这几件事在时间上有重叠，无法排出先后。"
+        answer += read_service._render(ordered)
+    else:
+        answer = read_service._render(ordered)
+
+    return {
+        "mode": "template",
+        "answer": answer,
+        "citations": ordered,
+        "edges": expanded["edges"],
+        "sufficiency": judgement,
+        "unanswerable": False,
+        "uncertain": judgement["uncertain"],
+        "reason": None,
+        "tokens": tokens,
+        "scanned": len(ids),
+    }
+
+
+__all__ = ["ask", "assess", "expand"]

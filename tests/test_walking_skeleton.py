@@ -49,7 +49,7 @@ def test_w1_batch_all_done(client, db_path):
     try:
         for experience_id in ids:
             queue.enqueue(sysconn, kind="interpret", target_id=experience_id)
-        stats = worker.run_once()
+        stats = worker.run_once(generator_kind="rule")
         assert stats["done"] == 20
         assert stats["counts"]["done"] == 20
         assert stats["counts"]["queued"] == 0
@@ -79,7 +79,7 @@ def test_w2_lease_is_reclaimed_after_crash(client, db_path, monkeypatch):
         # 模拟 worker 崩溃：租约已过期
         sysconn.execute("UPDATE tasks SET lease_until='2000-01-01T00:00:00+00:00' WHERE id=?", (task_id,))
 
-        stats = worker.run_once()
+        stats = worker.run_once(generator_kind="rule")
         assert stats["reclaimed"] == 1   # 过期租约被回收
         assert stats["done"] == 1
     finally:
@@ -103,7 +103,7 @@ def test_w3_failed_task_becomes_dead_and_is_visible(client, db_path):
         # 指向一个不存在的经历 → 每次执行都会失败
         task_id, _ = queue.enqueue(sysconn, kind="interpret", target_id="00000000-0000-0000-0000-000000000000")
         for _ in range(config.WORKER_MAX_ATTEMPTS):
-            worker.run_once(limit=1)
+            worker.run_once(limit=1, generator_kind="rule")
 
         row = sysconn.execute("SELECT status, attempts, last_error FROM tasks WHERE id=?", (task_id,)).fetchone()
         assert row["status"] == "dead"
@@ -151,7 +151,7 @@ def test_w4_textual_coverage_is_correct(client, db_path):
 
 def test_w5_semantic_coverage_is_not_faked(client, db_path):
     experience_id = _observe(client, "语义覆盖率不允许编造。")
-    worker.run_once()
+    worker.run_once(generator_kind="rule")
     conn = connect()
     try:
         stats = coverage.coverage(conn, experience_id)
@@ -170,7 +170,7 @@ def test_w6_answer_citations_are_verbatim(client, db_path):
     try:
         queue.enqueue(sysconn, kind="interpret", target_id=experience_id,
                       payload={"content": _interp_payload(text, "昨天晚上十点我在书房读完了三体第二部")})
-        worker.run_once()
+        worker.run_once(generator_kind="rule")
     finally:
         sysconn.close()
 
@@ -191,7 +191,7 @@ def test_w6_answer_citations_are_verbatim(client, db_path):
 
 def test_w7_unrelated_question_is_unanswerable(client, db_path):
     _observe(client, "今天下午在整理书架。")
-    worker.run_once()
+    worker.run_once(generator_kind="rule")
     conn = connect()
     try:
         result = read_service.ask(conn, "量子计算机的退相干时间")
@@ -252,7 +252,7 @@ def test_status_separates_persisted_from_interpreted(client, db_path):
         assert pending["interpretation"]["status"] == "none"
 
         queue.enqueue(sysconn, kind="interpret", target_id=experience_id)
-        worker.run_once()
+        worker.run_once(generator_kind="rule")
         done = status_service.experience_status(conn, sysconn, experience_id)
         assert done["interpretation"]["status"] == "done"
         assert done["interpretation"]["head_id"]
@@ -268,7 +268,7 @@ def test_events_are_appended(client, db_path):
     sysconn = store.connect()
     try:
         queue.enqueue(sysconn, kind="interpret", target_id=experience_id)
-        worker.run_once()
+        worker.run_once(generator_kind="rule")
         rows = events.recent(sysconn, limit=10, action="interpret.done")
         assert rows and rows[0]["target_id"] == experience_id
         assert rows[0]["outcome"] == "ok"
@@ -293,23 +293,21 @@ def test_backfill_enqueues_experiences_without_interpretation(client, db_path):
 # ---------------------------------------------------------------- rule 形状也可引用
 
 def test_rule_summary_is_citable(client, db_path):
-    """rule 生成器没有 facts，但它的 summary 是逐字前缀，可以作引文。"""
+    """方案 B：rule 解释只用于诊断，不进入证据包（即使 summary 能逐字定位）。"""
     text = "今天下午在整理书架，把旧杂志装进了纸箱。"
     experience_id = _observe(client, text)
     sysconn = store.connect()
     try:
         queue.enqueue(sysconn, kind="interpret", target_id=experience_id)
-        worker.run_once()
+        worker.run_once(generator_kind="rule")
     finally:
         sysconn.close()
 
     conn = connect()
     try:
         result = read_service.ask(conn, "书架")
-        assert result["unanswerable"] is False, result
-        citation = result["citations"][0]
-        assert citation["item_path"] == "summary"
-        start, end = citation["span"]
-        assert text[start:end] == citation["quote"]
+        assert result["unanswerable"] is True, result
+        assert result["reason"] == "not_citable"
+        assert result["citations"] == []
     finally:
         conn.close()

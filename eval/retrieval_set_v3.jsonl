@@ -1,0 +1,60 @@
+{"id": "a01", "type": "adversarial", "targets": [], "query": "量子计算机的退相干时间是多少"}
+{"id": "a02", "type": "adversarial", "targets": [], "query": "明朝最后一个皇帝是谁"}
+{"id": "a03", "type": "adversarial", "targets": [], "query": "股票的市盈率怎么计算"}
+{"id": "a04", "type": "adversarial", "targets": [], "query": "红烧肉一般要炖多久"}
+{"id": "a05", "type": "adversarial", "targets": [], "query": "明天上海的天气怎么样"}
+{"id": "a06", "type": "adversarial", "targets": [], "query": "光在真空中的速度是多少"}
+{"id": "a07", "type": "adversarial", "targets": [], "query": "第二次世界大战结束于哪一年"}
+{"id": "a08", "type": "adversarial", "targets": [], "query": "怎么申请护照"}
+{"id": "a09", "type": "adversarial", "targets": [], "query": "圆周率的前一百位"}
+{"id": "a10", "type": "adversarial", "targets": [], "query": "标准钢琴有多少个琴键"}
+{"id": "a11", "type": "adversarial", "targets": [], "query": "比特币的共识机制是什么"}
+{"id": "a12", "type": "adversarial", "targets": [], "query": "太阳系一共有几颗行星"}
+{"id": "a13", "type": "adversarial", "targets": [], "query": "零基础怎么学吉他"}
+{"id": "a14", "type": "adversarial", "targets": [], "query": "中国的陆地国土面积是多少"}
+{"id": "a15", "type": "adversarial", "targets": [], "query": "厨房水龙头漏水怎么修"}
+{"id": "m01", "type": "multi", "targets": ["real-02", "real-08", "real-14"], "query": "作者买过的耳机"}
+{"id": "m02", "type": "multi", "targets": ["real-04", "real-10"], "query": "作者折腾过的笔记本改造"}
+{"id": "m03", "type": "multi", "targets": ["real-12", "real-16"], "query": "俄罗斯的食品"}
+{"id": "m04", "type": "multi", "targets": ["real-09", "real-17"], "query": "装备使用体验"}
+{"id": "m05", "type": "multi", "targets": ["real-07", "real-10"], "query": "推荐的软件工具"}
+{"id": "m06", "type": "multi", "targets": ["real-03", "real-11"], "query": "城市和出行"}
+{"id": "m07", "type": "multi", "targets": ["real-02", "real-13"], "query": "便宜数码产品"}
+{"id": "m08", "type": "multi", "targets": ["real-09", "real-10"], "query": "屏幕显示效果"}
+{"id": "m09", "type": "multi", "targets": ["real-12", "real-13"], "query": "吃的省钱经验"}
+{"id": "b01", "type": "paraphrase", "targets": ["鲁迅_故鄉"], "query": "一个人回老家，发现小时候的伙伴完全变了"}
+{"id": "b02", "type": "paraphrase", "targets": ["鲁迅_阿Q正傳"], "query": "输了还要给自己找台阶下的人"}
+{"id": "b03", "type": "paraphrase", "targets": ["鲁迅_狂人日記"], "query": "怀疑身边所有人都要害自己的记录"}
+{"id": "b04", "type": "paraphrase", "targets": ["鲁迅_社戲"], "query": "小时候和伙伴夜里去看戏的经历"}
+{"id": "b05", "type": "paraphrase", "targets": ["朱自清_背影"], "query": "送别时家人默默为我做的事"}
+{"id": "b06", "type": "paraphrase", "targets": ["朱自清_荷塘月色"], "query": "夏夜在池塘边一个人走走"}
+{"id": "b07", "type": "paraphrase", "targets": ["朱自清_匆匆"], "query": "觉得日子过得太快"}
+{"id": "b08", "type": "paraphrase", "targets": ["郁达夫_北平的四季"], "query": "北方城市一年四季的变化"}
+{"id": "b09", "type": "paraphrase", "targets": ["胡適_少年中國之精神"], "query": "对年轻人思想方法的期望"}
+{"id": "b10", "type": "paraphrase", "targets": ["楊華_晨光集"], "query": "清晨写下的短句"}
+{"id": "b11", "type": "paraphrase", "targets": ["real-04"], "query": "给笔记本做极限测试"}
+{"id": "b12", "type": "paraphrase", "targets": ["real-02"], "query": "很便宜的小耳机"}
+{"id": "b13", "type": "paraphrase", "targets": ["real-10"], "query": "把电脑桌面装点得更个性化"}
+{"id": "b14", "type": "paraphrase", "targets": ["real-08"], "query": "在几款耳机里做选择"}
+{"id": "b15", "type": "paraphrase", "targets": ["real-13"], "query": "学生怎么把吃饭开销压到最低"}
+{"id": "s01", "type": "single", "targets": ["鲁迅_故鄉"], "query": "闰土和猹"}
+{"id": "s02", "type": "single", "targets": ["鲁迅_社戲"], "query": "罗汉豆 社戏"}
+{"id": "s03", "type": "single", "targets": ["鲁迅_狂人日記"], "query": "狂人 吃人"}
+{"id": "s04", "type": "single", "targets": ["鲁迅_阿Q正傳"], "query": "阿Q 赵太爷"}
+{"id": "s05", "type": "single", "targets": ["朱自清_背影"], "query": "父亲 月台 橘子"}
+{"id": "s06", "type": "single", "targets": ["朱自清_荷塘月色"], "query": "荷塘 月色"}
+{"id": "s07", "type": "single", "targets": ["朱自清_匆匆"], "query": "燕子去了"}
+{"id": "s08", "type": "single", "targets": ["郁达夫_北平的四季"], "query": "北平 四季"}
+{"id": "s09", "type": "single", "targets": ["胡適_少年中國之精神"], "query": "少年中国 胡适"}
+{"id": "s10", "type": "single", "targets": ["楊華_晨光集"], "query": "晨光 诗"}
+{"id": "s11", "type": "single", "targets": ["real-04"], "query": "显卡 超频 4060"}
+{"id": "s12", "type": "single", "targets": ["real-12"], "query": "军粮 午餐肉"}
+{"id": "t01", "type": "temporal", "targets": ["郁达夫_北平的四季"], "query": "北平的秋天"}
+{"id": "t02", "type": "temporal", "targets": ["real-11"], "query": "上周末去试驾了几台车"}
+{"id": "t03", "type": "temporal", "targets": ["real-14"], "query": "一月份买的那副降噪耳机"}
+{"id": "t04", "type": "temporal", "targets": ["real-01"], "query": "昨天看的那部电影"}
+{"id": "t05", "type": "temporal", "targets": ["real-12"], "query": "前几天买到的军粮"}
+{"id": "t06", "type": "temporal", "targets": ["real-14"], "query": "寒假坐高铁回家那趟路上"}
+{"id": "t07", "type": "temporal", "targets": ["real-13"], "query": "大一下连续吃一个月挂面"}
+{"id": "t08", "type": "temporal", "targets": ["real-16"], "query": "1937 年莫斯科的肉饼价格"}
+{"id": "t09", "type": "temporal", "targets": ["real-16"], "query": "1949 年秘密访问西柏坡"}

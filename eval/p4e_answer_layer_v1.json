@@ -1,0 +1,29 @@
+{
+  "targets": [
+    "real-08",
+    "real-14"
+  ],
+  "status": {
+    "real-08": {
+      "kind": "llm",
+      "citable": true
+    },
+    "real-14": {
+      "kind": "llm",
+      "citable": true
+    }
+  },
+  "edges": {
+    "with_time": 0,
+    "pairs": 0,
+    "written": 0,
+    "skipped_duplicate": 0
+  },
+  "answer": {
+    "unanswerable": false,
+    "uncertain": false,
+    "level": "partial",
+    "citations": 8,
+    "verbatim": true
+  }
+}

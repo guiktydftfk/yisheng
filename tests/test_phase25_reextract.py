@@ -96,7 +96,7 @@ def test_reextract_reaches_full_coverage(client, db_path, fake_provider):
         conn.close()
         sysconn.close()
 
-    stats = worker.run_once()
+    stats = worker.run_once(generator_kind="rule")
     assert stats["failed"] == 0
 
     conn = connect()
@@ -127,7 +127,7 @@ def test_reextract_keeps_old_versions(client, db_path, fake_provider):
     finally:
         conn.close()
         sysconn.close()
-    worker.run_once()
+    worker.run_once(generator_kind="rule")
 
     conn = connect()
     try:

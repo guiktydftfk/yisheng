@@ -243,6 +243,8 @@ def ask(
     experiences = _search(conn, tokens)[: max(take * 4, 10)]
 
     citations: list[dict[str, Any]] = []
+    saw_interpretation = False
+    saw_citable = False
     for experience in experiences:
         # "Head 不是唯一事实来源"（审查意见 10）：跨版本取事实，
         # 这样分段再提取出来的片段解释也能被引用。
@@ -252,11 +254,20 @@ def ask(
         ).fetchall()
         if not versions:
             continue
+        saw_interpretation = True
+        citable_versions = [
+            row for row in versions if row["generator_kind"] in config.CITABLE_GENERATOR_KINDS
+        ]
+        if citable_versions:
+            saw_citable = True
+        else:
+            # 规则解释只用于诊断：不进证据包（否则会给人"有证据"的错觉）
+            continue
         found: list[dict[str, Any]] = []
-        for row in versions:
+        for row in citable_versions:
             found.extend(_fact_citations(experience, dict(row), tokens))
         if not found:
-            found = _summary_citation(experience, dict(versions[-1]))
+            found = _summary_citation(experience, dict(citable_versions[-1]))
         citations.extend(found)
 
     # 相关性门槛：只命中一个检索词的引文，多半是"答非所问"（例如问光速却引用"月光"）。
@@ -284,7 +295,7 @@ def ask(
             "answer": "没有找到与这个问题相关的记录。",
             "citations": [],
             "unanswerable": True,
-            "reason": "no_evidence",
+            "reason": "no_evidence" if (not saw_interpretation or saw_citable) else "not_citable",
             "tokens": tokens,
             "scanned": len(experiences),
         }

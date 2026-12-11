@@ -8,6 +8,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
+from .. import config
 from ..db import repository
 from ..system import sql
 from . import coverage
@@ -26,6 +27,8 @@ def experience_status(conn: sqlite3.Connection, sysconn: sqlite3.Connection, exp
 
     stats = coverage.coverage(conn, experience_id)
     task = _task_state(sysconn, experience_id)
+    generator_kind = stats.get("head_generator_kind")
+    citable = generator_kind in config.CITABLE_GENERATOR_KINDS
 
     if stats["head_id"]:
         status = "done"
@@ -44,6 +47,11 @@ def experience_status(conn: sqlite3.Connection, sysconn: sqlite3.Connection, exp
         "interpretation": {
             "status": status,
             "head_id": stats["head_id"],
+            "generator_kind": generator_kind,
+            "citable": citable,
+            "citable_reason": None
+            if citable
+            else "该解释由规则生成，只用于诊断，不能作为证据引用",
             "versions": stats["versions"],
             "versions_without_range": stats["versions_without_range"],
             "coverage_textual": stats["coverage_textual"],

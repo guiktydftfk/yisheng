@@ -62,6 +62,7 @@ def coverage(conn: sqlite3.Connection, experience_id: str) -> dict[str, Any]:
             "versions": 0,
             "versions_without_range": 0,
             "head_id": None,
+            "head_generator_kind": None,
         }
 
     total = len(experience["content"])
@@ -71,6 +72,9 @@ def coverage(conn: sqlite3.Connection, experience_id: str) -> dict[str, Any]:
         sql.get("cov.version_count"), {"experience_id": experience_id}
     ).fetchone()
     head = conn.execute(sql.get("cov.head"), {"experience_id": experience_id}).fetchone()
+    head_generator = conn.execute(
+        sql.get("cov.head_generator"), {"experience_id": experience_id}
+    ).fetchone()
     version_count = int(versions["n"]) if versions else 0
 
     return {
@@ -84,6 +88,7 @@ def coverage(conn: sqlite3.Connection, experience_id: str) -> dict[str, Any]:
         "versions": version_count,
         "versions_without_range": version_count - len(ranges),
         "head_id": head["interpretation_id"] if head else None,
+        "head_generator_kind": head_generator["kind"] if head_generator else None,
     }
 
 

@@ -1,0 +1,22 @@
+{
+  "corpus": 27,
+  "hinted": 10,
+  "stats": {
+    "with_time": 10,
+    "pairs": 45,
+    "written": 45,
+    "skipped_duplicate": 0
+  },
+  "by_relation": {
+    "temporal_before": 36,
+    "temporal_overlap": 9
+  },
+  "contradictory_pairs": 0,
+  "real_08_real_14": [
+    {
+      "relation": "temporal_overlap",
+      "relation_detail": "same_interval",
+      "status": "candidate"
+    }
+  ]
+}

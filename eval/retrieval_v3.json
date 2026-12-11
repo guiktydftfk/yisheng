@@ -1,0 +1,216 @@
+{
+  "summary": {
+    "n": 15,
+    "pass_rate": 0.867,
+    "overlap>=2": {
+      "n": 13,
+      "pass": 11
+    },
+    "overlap<2": {
+      "n": 2,
+      "pass": 2
+    }
+  },
+  "results": [
+    {
+      "id": "b01",
+      "target": "鲁迅_故鄉",
+      "query": "一个人回老家，发现小时候的伙伴完全变了",
+      "ok": false,
+      "overlap": 3,
+      "hits": [
+        "一个",
+        "完全",
+        "时候"
+      ],
+      "tokens": 16
+    },
+    {
+      "id": "b02",
+      "target": "鲁迅_阿Q正傳",
+      "query": "输了还要给自己找台阶下的人",
+      "ok": true,
+      "overlap": 6,
+      "hits": [
+        "下的",
+        "的人",
+        "给自",
+        "自己",
+        "要给",
+        "还要"
+      ],
+      "tokens": 12
+    },
+    {
+      "id": "b03",
+      "target": "鲁迅_狂人日記",
+      "query": "怀疑身边所有人都要害自己的记录",
+      "ok": false,
+      "overlap": 3,
+      "hits": [
+        "人都",
+        "有人",
+        "自己"
+      ],
+      "tokens": 14
+    },
+    {
+      "id": "b04",
+      "target": "鲁迅_社戲",
+      "query": "小时候和伙伴夜里去看戏的经历",
+      "ok": true,
+      "overlap": 6,
+      "hits": [
+        "去看",
+        "夜里",
+        "戏的",
+        "时候",
+        "看戏",
+        "里去"
+      ],
+      "tokens": 13
+    },
+    {
+      "id": "b05",
+      "target": "朱自清_背影",
+      "query": "送别时家人默默为我做的事",
+      "ok": true,
+      "overlap": 2,
+      "hits": [
+        "做的",
+        "我做"
+      ],
+      "tokens": 11
+    },
+    {
+      "id": "b06",
+      "target": "朱自清_荷塘月色",
+      "query": "夏夜在池塘边一个人走走",
+      "ok": true,
+      "overlap": 3,
+      "hits": [
+        "一个",
+        "个人",
+        "人走"
+      ],
+      "tokens": 10
+    },
+    {
+      "id": "b07",
+      "target": "朱自清_匆匆",
+      "query": "觉得日子过得太快",
+      "ok": true,
+      "overlap": 1,
+      "hits": [
+        "日子"
+      ],
+      "tokens": 7
+    },
+    {
+      "id": "b08",
+      "target": "郁达夫_北平的四季",
+      "query": "北方城市一年四季的变化",
+      "ok": true,
+      "overlap": 7,
+      "hits": [
+        "一年",
+        "北方",
+        "变化",
+        "四季",
+        "季的",
+        "市一",
+        "年四"
+      ],
+      "tokens": 10
+    },
+    {
+      "id": "b09",
+      "target": "胡適_少年中國之精神",
+      "query": "对年轻人思想方法的期望",
+      "ok": true,
+      "overlap": 3,
+      "hits": [
+        "思想",
+        "方法",
+        "法的"
+      ],
+      "tokens": 10
+    },
+    {
+      "id": "b10",
+      "target": "楊華_晨光集",
+      "query": "清晨写下的短句",
+      "ok": true,
+      "overlap": 2,
+      "hits": [
+        "下的",
+        "的短"
+      ],
+      "tokens": 6
+    },
+    {
+      "id": "b11",
+      "target": "real-04",
+      "query": "给笔记本做极限测试",
+      "ok": true,
+      "overlap": 4,
+      "hits": [
+        "极限",
+        "测试",
+        "笔记",
+        "记本"
+      ],
+      "tokens": 8
+    },
+    {
+      "id": "b12",
+      "target": "real-02",
+      "query": "很便宜的小耳机",
+      "ok": true,
+      "overlap": 1,
+      "hits": [
+        "耳机"
+      ],
+      "tokens": 6
+    },
+    {
+      "id": "b13",
+      "target": "real-10",
+      "query": "把电脑桌面装点得更个性化",
+      "ok": true,
+      "overlap": 4,
+      "hits": [
+        "个性",
+        "性化",
+        "桌面",
+        "电脑"
+      ],
+      "tokens": 11
+    },
+    {
+      "id": "b14",
+      "target": "real-08",
+      "query": "在几款耳机里做选择",
+      "ok": true,
+      "overlap": 3,
+      "hits": [
+        "款耳",
+        "耳机",
+        "选择"
+      ],
+      "tokens": 8
+    },
+    {
+      "id": "b15",
+      "target": "real-13",
+      "query": "学生怎么把吃饭开销压到最低",
+      "ok": true,
+      "overlap": 2,
+      "hits": [
+        "吃饭",
+        "怎么"
+      ],
+      "tokens": 12
+    }
+  ]
+}

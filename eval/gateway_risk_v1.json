@@ -1,0 +1,39 @@
+{
+  "A_normal_params": [
+    {
+      "doc": "朱自清_背影",
+      "ok": true,
+      "facts": 13,
+      "seconds": 139.7
+    },
+    {
+      "doc": "朱自清_荷塘月色",
+      "ok": true,
+      "facts": 12,
+      "seconds": 240.1
+    }
+  ],
+  "B_flattened_params": [
+    {
+      "doc": "朱自清_背影",
+      "ok": false,
+      "facts": 0,
+      "seconds": 66.6
+    },
+    {
+      "doc": "朱自清_荷塘月色",
+      "ok": false,
+      "facts": 0,
+      "seconds": 67.8
+    }
+  ],
+  "C_concurrency": {
+    "sequential_s": 6.6,
+    "parallel_s": 4.3,
+    "speedup": 1.55
+  },
+  "D_error_types": {
+    "truncated": "没有抛异常",
+    "unavailable": "ModelUnavailableError"
+  }
+}
