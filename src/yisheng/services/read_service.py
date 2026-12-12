@@ -261,6 +261,78 @@ def retrieve_with_expansion(
     return _search(conn, tokens)[:limit], extra
 
 
+_PRONOUN_CUES = ("那副", "那台", "那个", "那件", "那次", "它", "他们", "她们")
+_QUESTION_WORDS = ("怎么", "如何", "为什么", "什么", "哪", "多少", "多久", "多远",
+                   "多大", "是否", "吗", "几号", "几点")
+
+
+def _clarify(conn: Any, query: str, experiences: list[dict], tokens: list[str]) -> dict | None:
+    """返回澄清响应；不需要澄清时返回 None。
+
+    只在两种情况下反问：
+    ① 有代词但没有任何上文（"那副呢"）；
+    ② 极短查询（≤6 字）且有多条经历并列命中同样多的词（"耳机"）。
+    """
+    if any(cue in query for cue in _PRONOUN_CUES) and len(query) <= 12:
+        return {
+            "mode": "clarify",
+            "answer": "你指的是哪一件事？可以再补充一点线索（时间、地点、提到过的东西）。",
+            "citations": [],
+            "clarify": True,
+            "candidates": [],
+            "unanswerable": False,
+            "reason": "ambiguous_reference",
+            "memory_coverage": "partial",
+            "answer_source": "none",
+            "tokens": tokens,
+            "scanned": 0,
+        }
+
+    # 含疑问词的问题是在"提问"，不是在"指代"，不要反问打断它
+    if any(word in query for word in _QUESTION_WORDS):
+        return None
+    if len(query) > config.CLARIFY_MAX_QUERY_CHARS or not experiences:
+        return None
+
+    scores = [
+        (sum(1 for token in tokens if token in row["content"]), row)
+        for row in experiences
+    ]
+    best = max((score for score, _ in scores), default=0)
+    if best == 0:
+        return None
+    tied = [row for score, row in scores if score == best]
+    if len(tied) < 2:
+        return None
+
+    candidates = [
+        {
+            "experience_id": row["id"],
+            "snippet": " ".join(str(row["content"]).split())[:24],
+            "recorded_at": row["recorded_at"],
+        }
+        for row in tied[: config.CLARIFY_MAX_CANDIDATES]
+    ]
+    lines = "；".join(
+        f"{index}) {item['snippet']}（{str(item['recorded_at'])[:10]}）"
+        for index, item in enumerate(candidates, 1)
+    )
+    return {
+        "mode": "clarify",
+        "answer": f"你是指哪一条？{lines}",
+        "citations": [],
+        "clarify": True,
+        "candidates": candidates,
+        "unanswerable": False,
+        "reason": "multiple_candidates",
+        "memory_coverage": "partial",
+        "answer_source": "none",
+        "tokens": tokens,
+        "scanned": len(experiences),
+    }
+
+
+
 def ask(
     conn: sqlite3.Connection,
     query: str,
@@ -304,6 +376,15 @@ def ask(
     else:
         experiences = _search(conn, tokens)[: max(take * 4, 10)]
         filter_tokens = tokens
+
+    # 澄清优先：歧义时列候选，不硬答也不直接拒答（仅在没有可用上下文时）
+    if not use_context:
+        clarification = _clarify(conn, q, experiences, tokens)
+        if clarification is not None and (
+            clarification["reason"] == "ambiguous_reference"
+            or (clarification["candidates"] and len(clarification["candidates"]) >= 2)
+        ):
+            return clarification
 
     citations: list[dict[str, Any]] = []
     saw_interpretation = False

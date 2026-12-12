@@ -72,7 +72,8 @@ def test_history_makes_followup_retrievable(db_path):
     conn, ids = _seed(db_path)
     try:
         alone = read_service.ask(conn, "那副最贵的呢")
-        assert alone["unanswerable"] is True, "没有上下文时应当拒答"
+        # 2026-12-13 起：无上下文的指代 → 澄清反问（比直接拒答好），不再要求 unanswerable
+        assert alone["unanswerable"] is True or alone.get("clarify") is True, "无上下文时应拒答或澄清"
 
         with_history = read_service.ask(conn, "那副最贵的呢", history=["我买过哪些耳机"])
         cited = {item["experience_id"] for item in with_history["citations"]}
@@ -151,6 +152,60 @@ def test_context_used_when_question_has_no_topic_overlap(db_path):
         result = read_service.ask(conn, "第一台机身是什么", history=["我玩摄影的事"])
         assert result["used_context"] == 1
         assert result["citations"], "应当能引用摄影那条经历"
+    finally:
+        conn.close()
+
+# ---------------------------------------------------------------- 澄清反问
+DOCS_CLARIFY = {
+    "a": "九块九买的小耳机，外包装很小。",
+    "b": "一月份买了水月雨星野2耳机。",
+}
+
+
+def _seed_two_headsets(db_path):
+    init_db(db_path)
+    conn = connect(db_path)
+    for text in DOCS_CLARIFY.values():
+        row = experience_service.record_experience(conn, content=text)
+        quote = text[:8]
+        payload = {
+            "schema": "interp-1",
+            "facts": [{"text": quote, "evidence": [{"start": 0, "end": len(quote), "quote": quote}]}],
+            "unknowns": [], "time": {"raw": None},
+        }
+        interpretation_service.create_interpretation(
+            conn, experience_id=row["id"], generator_kind="manual",
+            content=json.dumps(payload, ensure_ascii=False),
+        )
+    return conn
+
+
+def test_short_ambiguous_query_asks_back(db_path):
+    conn = _seed_two_headsets(db_path)
+    try:
+        result = read_service.ask(conn, "耳机")
+        assert result["clarify"] is True
+        assert len(result["candidates"]) >= 2
+        assert "哪一条" in result["answer"]
+    finally:
+        conn.close()
+
+
+def test_pronoun_without_context_asks_back(db_path):
+    conn = _seed_two_headsets(db_path)
+    try:
+        result = read_service.ask(conn, "那副呢")
+        assert result["clarify"] is True
+        assert result["reason"] == "ambiguous_reference"
+    finally:
+        conn.close()
+
+
+def test_full_question_does_not_clarify(db_path):
+    conn = _seed_two_headsets(db_path)
+    try:
+        result = read_service.ask(conn, "一月份买了什么耳机")
+        assert result.get("clarify") is not True
     finally:
         conn.close()
 

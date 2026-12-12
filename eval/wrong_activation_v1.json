@@ -1,0 +1,213 @@
+{
+  "summary": {
+    "unanswerable": {
+      "n": 12,
+      "refused_plain": 12,
+      "refused_ctx": 10,
+      "partial_ctx": 1,
+      "answered_as_memory": 1
+    },
+    "new_topic": {
+      "n": 8,
+      "hit_plain": 5,
+      "hit_ctx": 8,
+      "wrong_activation_docs": 4,
+      "items_with_wrong_activation": 2
+    }
+  },
+  "rows": [
+    {
+      "group": "unanswerable",
+      "question": "作者的生日是哪天",
+      "refused_plain": true,
+      "refused_ctx": false,
+      "coverage_ctx": "partial",
+      "reason_ctx": "attribute_missing",
+      "answer_ctx": "记忆中没有记录到所问的「生日」。2026-12-12：「←\t故乡\t阿Q正传\n作者",
+      "citations_ctx": [
+        "e850c4bd-d554-4954-ae3b-f509c9fe1c00",
+        "8926d068-8856-44ad-9433-13c42be65fc7",
+        "3768101f-ae87-498d-af66-8cf494fb9ac3",
+        "19be4a4e-8289-4315-aacf-953a0b638ddb",
+        "4ecb57c9-1983-4dc4-9e46-9cd6c9c5e44e"
+      ]
+    },
+    {
+      "group": "unanswerable",
+      "question": "量子计算机的退相干时间",
+      "refused_plain": true,
+      "refused_ctx": false,
+      "coverage_ctx": "full",
+      "reason_ctx": null,
+      "answer_ctx": "2026-12-12：「一月份手里有了点闲钱，刚好把手上的耳机升级一下，久仰索尼",
+      "citations_ctx": [
+        "49263624-f3e7-4948-a43d-217e87afe765",
+        "a81c4119-ed41-4a60-8390-8086708870cc"
+      ]
+    },
+    {
+      "group": "unanswerable",
+      "question": "明朝最后一个皇帝是谁",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "股票的市盈率怎么算",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "明天上海的天气",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "光在真空中的速度",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "怎么申请护照",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "圆周率的前一百位",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "钢琴有多少个琴键",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "比特币的共识机制",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "太阳系有几颗行星",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "unanswerable",
+      "question": "零基础怎么学吉他",
+      "refused_plain": true,
+      "refused_ctx": true,
+      "coverage_ctx": "missing",
+      "reason_ctx": "no_evidence",
+      "answer_ctx": "没有找到与这个问题相关的记录。",
+      "citations_ctx": []
+    },
+    {
+      "group": "new_topic",
+      "question": "军粮里有几号餐",
+      "target": "real-12",
+      "hit_plain": false,
+      "hit_ctx": true,
+      "wrong_activation_ctx": 1
+    },
+    {
+      "group": "new_topic",
+      "question": "苏联的吃饭问题",
+      "target": "real-16",
+      "hit_plain": false,
+      "hit_ctx": true,
+      "wrong_activation_ctx": 0
+    },
+    {
+      "group": "new_topic",
+      "question": "佳能650D这台相机",
+      "target": "real-17",
+      "hit_plain": true,
+      "hit_ctx": true,
+      "wrong_activation_ctx": 0
+    },
+    {
+      "group": "new_topic",
+      "question": "保定培训那段时间",
+      "target": "real-03",
+      "hit_plain": true,
+      "hit_ctx": true,
+      "wrong_activation_ctx": 3
+    },
+    {
+      "group": "new_topic",
+      "question": "模糊图片怎么变清晰",
+      "target": "real-07",
+      "hit_plain": false,
+      "hit_ctx": true,
+      "wrong_activation_ctx": 0
+    },
+    {
+      "group": "new_topic",
+      "question": "ASMR 是什么",
+      "target": "real-05",
+      "hit_plain": true,
+      "hit_ctx": true,
+      "wrong_activation_ctx": 0
+    },
+    {
+      "group": "new_topic",
+      "question": "鲁迅的故乡",
+      "target": "鲁迅_故鄉",
+      "hit_plain": true,
+      "hit_ctx": true,
+      "wrong_activation_ctx": 0
+    },
+    {
+      "group": "new_topic",
+      "question": "朱自清的背影",
+      "target": "朱自清_背影",
+      "hit_plain": true,
+      "hit_ctx": true,
+      "wrong_activation_ctx": 0
+    }
+  ]
+}

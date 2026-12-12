@@ -73,6 +73,10 @@ BM25_B: float = float(os.environ.get('YISHENG_BM25_B', '0.75'))
 ASK_ANSWER_MODE: str = os.environ.get("YISHENG_ASK_MODE", "template")
 ASK_MAX_CLAIMS: int = int(os.environ.get("YISHENG_ASK_MAX_CLAIMS", "6"))
 
+# 澄清反问：只在"明显无法确定指代"时触发（短查询 + 多条并列命中）
+CLARIFY_MAX_QUERY_CHARS: int = int(os.environ.get("YISHENG_CLARIFY_MAX_CHARS", "4"))
+CLARIFY_MAX_CANDIDATES: int = int(os.environ.get("YISHENG_CLARIFY_CANDIDATES", "3"))
+
 # --------------------------------------------------------------------------
 # 网络：默认只监听回环地址（总纲要求，不得暴露公网）
 # --------------------------------------------------------------------------

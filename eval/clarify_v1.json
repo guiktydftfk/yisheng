@@ -1,0 +1,81 @@
+{
+  "summary": {
+    "ambiguous": {
+      "n": 3,
+      "clarified": 3
+    },
+    "unambiguous": {
+      "n": 3,
+      "clarified": 0,
+      "answered": 3
+    },
+    "normal": {
+      "n": 5,
+      "clarified": 0
+    },
+    "false_clarify_rate": 0.0
+  },
+  "rows": [
+    {
+      "kind": "ambiguous",
+      "query": "耳机",
+      "clarify": true,
+      "candidates": 2
+    },
+    {
+      "kind": "ambiguous",
+      "query": "笔记本",
+      "clarify": true,
+      "candidates": 2
+    },
+    {
+      "kind": "ambiguous",
+      "query": "相机",
+      "clarify": true,
+      "candidates": 2
+    },
+    {
+      "kind": "unambiguous",
+      "query": "保定",
+      "clarify": false,
+      "answered": true
+    },
+    {
+      "kind": "unambiguous",
+      "query": "军粮",
+      "clarify": false,
+      "answered": true
+    },
+    {
+      "kind": "unambiguous",
+      "query": "超频",
+      "clarify": false,
+      "answered": true
+    },
+    {
+      "kind": "normal",
+      "query": "怎么申请护照",
+      "clarify": false
+    },
+    {
+      "kind": "normal",
+      "query": "我买过哪些耳机",
+      "clarify": false
+    },
+    {
+      "kind": "normal",
+      "query": "保定那段时间待了多久",
+      "clarify": false
+    },
+    {
+      "kind": "normal",
+      "query": "为什么觉得变形金刚不好看",
+      "clarify": false
+    },
+    {
+      "kind": "normal",
+      "query": "量子计算机的退相干时间",
+      "clarify": false
+    }
+  ]
+}
