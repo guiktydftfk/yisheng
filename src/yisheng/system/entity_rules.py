@@ -16,6 +16,7 @@ import json
 import re
 
 from yisheng import config
+from yisheng.system import doc_meta
 from typing import Any
 
 from yisheng.system import associations, sql
@@ -165,8 +166,8 @@ def same_entity_pairs(conn: Any, sysconn: Any, *, write: bool = False) -> dict:
     return {"mentioned": len(items), "names": len(by_name), "pairs": pairs}
 
 
-def objects_in_query(conn: Any, query: str) -> list[dict]:
-    """问题里提到的已知实体，以及各自对应的经历（长名优先）。"""
+def objects_in_query(conn: Any, query: str, sysconn: Any = None) -> list[dict]:
+    """问题里提到的已知实体/标题，以及各自对应的经历（长名优先）。"""
     known: dict[str, dict] = {}
     for item in all_mentions(conn):
         key = _normalize(item["name"])
@@ -185,6 +186,18 @@ def objects_in_query(conn: Any, query: str) -> list[dict]:
         if any(hit["name"] in other["name"] and hit["name"] != other["name"] for other in hits):
             continue
         filtered.append(hit)
+
+    # 标题/别名：不在正文里，不能当实体提及，但可以用来识别"问题在说哪篇"
+    if sysconn is not None:
+        try:
+            for item in doc_meta.find_in_query(sysconn, query):
+                if any(item["experience_id"] in hit["experiences"] for hit in filtered):
+                    continue
+                filtered.append(
+                    {"name": item["matched"], "experiences": [item["experience_id"]], "kind": "title"}
+                )
+        except Exception:  # noqa: BLE001
+            pass
     return filtered
 
 

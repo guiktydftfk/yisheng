@@ -219,7 +219,7 @@ def ask(
     judgement = assess(q, ordered, expanded["edges"])
 
     # 问题比较的是哪两个对象？（实体对齐；确定性）
-    objects = entity_rules.objects_in_query(conn, q)
+    objects = entity_rules.objects_in_query(conn, q, sysconn)
     focus_ids: set[str] = set()
     for obj in objects:
         focus_ids.update(obj["experiences"])

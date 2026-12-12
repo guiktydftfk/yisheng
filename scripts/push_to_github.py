@@ -96,6 +96,7 @@ INCLUDE_PATTERNS = [
     "docs/会话层*.md",
     "docs/路线图*.md",
     "docs/澄清*.md",
+    "docs/F14-*.md",
     "docs/未解决*.md",
     "docs/对话*.md",
     "docs/联想*.md",

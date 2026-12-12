@@ -143,3 +143,18 @@ CREATE TABLE IF NOT EXISTS working_context (
 );
 
 CREATE INDEX IF NOT EXISTS idx_working_context_created ON working_context(created_at);
+
+-- ---------------------------------------------------------------------------
+-- 文档元数据（2026-12-13，F14）
+--
+-- 标题/作者/别名是**导入时的元数据**，不进 P1 的 experiences（该表已冻结）。
+-- 可整表重建：删掉后用原文头部的 "# 标题:" 重新导入即可。
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS document_meta (
+    experience_id TEXT PRIMARY KEY,
+    title         TEXT,
+    author        TEXT,
+    aliases       TEXT,
+    source        TEXT,
+    updated_at    TEXT NOT NULL
+);

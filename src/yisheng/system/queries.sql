@@ -205,3 +205,22 @@ SELECT COUNT(*) AS n, COUNT(DISTINCT session_id) AS s FROM working_context
 
 -- name: session.clear
 DELETE FROM working_context WHERE session_id = :session_id
+
+-- name: meta.upsert
+INSERT INTO document_meta (experience_id, title, author, aliases, source, updated_at)
+VALUES (:experience_id, :title, :author, :aliases, :source, :updated_at)
+ON CONFLICT(experience_id) DO UPDATE SET
+    title = excluded.title,
+    author = excluded.author,
+    aliases = excluded.aliases,
+    source = excluded.source,
+    updated_at = excluded.updated_at
+
+-- name: meta.get
+SELECT * FROM document_meta WHERE experience_id = :experience_id
+
+-- name: meta.all
+SELECT * FROM document_meta ORDER BY title
+
+-- name: exp.id_by_content_sha
+SELECT id FROM experiences WHERE content_sha256 = :sha

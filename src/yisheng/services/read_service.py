@@ -17,6 +17,7 @@ import sqlite3
 from typing import Any
 
 from .. import config
+from ..system import doc_meta
 from ..system import sql as store_sql
 from . import answer_service, interpretation_service
 
@@ -308,13 +309,15 @@ def _clarify(conn: Any, query: str, experiences: list[dict], tokens: list[str]) 
     candidates = [
         {
             "experience_id": row["id"],
+            "title": doc_meta.title_of(row["id"]),
             "snippet": " ".join(str(row["content"]).split())[:24],
             "recorded_at": row["recorded_at"],
         }
         for row in tied[: config.CLARIFY_MAX_CANDIDATES]
     ]
+    # 有标题就显示标题（"背影"比正文前 24 字好认得多）
     lines = "；".join(
-        f"{index}) {item['snippet']}（{str(item['recorded_at'])[:10]}）"
+        f"{index}) {item['title'] or item['snippet']}（{str(item['recorded_at'])[:10]}）"
         for index, item in enumerate(candidates, 1)
     )
     return {
