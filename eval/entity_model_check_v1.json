@@ -1,0 +1,27 @@
+{
+  "docs": [
+    {
+      "doc": "real-09",
+      "ok": true,
+      "seconds": 255,
+      "entities": [
+        "XPS13Pro9320",
+        "田牌SurfacePro",
+        "戴尔"
+      ]
+    },
+    {
+      "doc": "real-10",
+      "ok": true,
+      "seconds": 280,
+      "entities": [
+        "小红车Wallpaper",
+        "SAO Utils 2: Progressive"
+      ]
+    }
+  ],
+  "object_checks": {
+    "real-09+10": [],
+    "titles": []
+  }
+}

@@ -94,4 +94,61 @@ def render_claims(claims: list[dict[str, Any]], citations: list[dict[str, Any]])
     return "；".join(parts)
 
 
-__all__ = ["generate_claims", "render_claims"]
+# ---------------------------------------------------------------------------
+# 主张级支撑校验（2026-12-12）
+#
+# 为什么需要：`content[start:end] == quote` 只证明"这段引文真实存在"，
+# 不证明"这句话由它支撑"。模型可以引一条真引文、却说出参数记忆里的内容
+# （见 docs/记忆与知识路由-方案评估-20261212.md 的"归因盲区"）。
+#
+# 这里做的是**便宜的确定性兜底**：主张里的关键内容词必须出现在所引片段中。
+# 更强的蕴含判定（NLI）留作研究项。
+# ---------------------------------------------------------------------------
+
+_STOPWORDS = {
+    "的", "了", "是", "在", "和", "与", "也", "就", "都", "很", "有", "我", "你", "他", "她",
+    "它", "这", "那", "一个", "一些", "因为", "所以", "但是", "而且", "然后", "其实", "可能",
+}
+
+
+def _content_tokens(text: str) -> set[str]:
+    """抽内容词：中文二元组 + 英文/数字词，去掉常见虚词。"""
+    import re
+
+    tokens: set[str] = set()
+    for word in re.findall(r"[A-Za-z0-9]+", text):
+        if len(word) >= 2:
+            tokens.add(word.lower())
+    for run in re.findall(r"[一-鿿]+", text):
+        for i in range(len(run) - 1):
+            bigram = run[i : i + 2]
+            if bigram not in _STOPWORDS:
+                tokens.add(bigram)
+    return tokens
+
+
+def verify_support(
+    claims: list[dict[str, Any]],
+    citations: list[dict[str, Any]],
+    *,
+    min_overlap: int = 1,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """滤掉"引文与主张无关"的 claim。返回 (保留, 丢弃)。"""
+    kept: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+    for claim in claims:
+        text = str(claim.get("text") or "")
+        quote_text = " ".join(
+            str(citations[i - 1].get("quote") or "")
+            for i in claim.get("evidence") or []
+            if 1 <= i <= len(citations)
+        )
+        overlap = len(_content_tokens(text) & _content_tokens(quote_text))
+        if overlap >= min_overlap:
+            kept.append(claim)
+        else:
+            dropped.append({**claim, "support_overlap": overlap})
+    return kept, dropped
+
+
+__all__ = ["generate_claims", "render_claims", "verify_support"]

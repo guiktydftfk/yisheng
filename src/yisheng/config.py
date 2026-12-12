@@ -52,6 +52,11 @@ WORKER_GENERATOR_KIND: str = os.environ.get("YISHENG_WORKER_GENERATOR", "llm")
 # rule 解释没有 facts、summary 又做过空白归一化，无法逐字定位——只能用于诊断（测试、离线检查），
 # 不能进入读路径的证据包。要让「无模型也能答」成立，必须另修 rule 的引用方式（未做）。
 CITABLE_GENERATOR_KINDS: tuple[str, ...] = ("manual", "llm")
+
+# 实体提及的词法回退（从原文抓型号）。
+# 默认关闭：实测在 27 篇语料上抽出 623 个"名字"，绝大多数是哈希/URL 片段，
+# 会产生大量噪声候选。只有解释里带 entities（LLM/manual）时才建实体关联。
+ENTITY_LEXICAL_FALLBACK: bool = os.environ.get("YISHENG_ENTITY_LEXICAL", "0") == "1"
 WORKER_GENERATOR_PARAMS: str = os.environ.get("YISHENG_WORKER_GENERATOR_PARAMS", "{}")
 
 # 读路径（B0-lite）
@@ -188,7 +193,7 @@ INTERPRETATION_SCHEMA_ID = "interp-1"
 # 2026-11-23 的教训：首次接入时连改了三轮 prompt（抗注入、标点、拆事实），
 # 但版本号一直停在 p1，导致 v1–v4 的解释在库里无法区分是哪版提示词产出的。
 # p2：拆分示例 + 标点逐字；p3：引文更短；p4：覆盖优先；p5：容量 12–16（D-007）；p6：unknown 原因码 + 结构块与 schema 同源（D-009/D-010）。
-LLM_PROMPT_VERSION = "interp-1/p6"
+LLM_PROMPT_VERSION = "interp-1/p7"
 
 # 允许出现在解释里的置信度档位（Schema v1）。
 LLM_CONFIDENCE_LEVELS: tuple[str, ...] = ("low", "medium", "high")

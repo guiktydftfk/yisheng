@@ -127,3 +127,19 @@ CREATE INDEX IF NOT EXISTS idx_assoc_src ON associations(src_kind, src_id);
 CREATE INDEX IF NOT EXISTS idx_assoc_dst ON associations(dst_kind, dst_id);
 CREATE INDEX IF NOT EXISTS idx_assoc_status ON associations(status, asserted_at);
 
+-- ---------------------------------------------------------------------------
+-- 会话工作记忆（2026-12-13）
+--
+-- 只服务当前这次对话，不进长期记忆；有 TTL，过期即清；
+-- 整表可删可重建（派生物），不做任何事实来源。
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS working_context (
+    session_id TEXT NOT NULL,
+    turn_index INTEGER NOT NULL,
+    role       TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+    text       TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (session_id, turn_index)
+);
+
+CREATE INDEX IF NOT EXISTS idx_working_context_created ON working_context(created_at);

@@ -16,7 +16,7 @@ from typing import Any
 
 from yisheng import config
 from yisheng.services import read_service
-from yisheng.system import associations
+from yisheng.system import associations, entity_rules
 from yisheng.system import sql as store_sql
 
 # 这些词说明用户在问"关系"，而不是问"某条经历里写了什么"
@@ -25,6 +25,7 @@ RELATION_CUES = (
     "关系", "有关", "都", "分别", "还是", "是不是",
 )
 ORDER_CUES = ("哪个先", "先后", "之前", "之后", "更早", "更晚", "先买", "先到", "先换", "先看")
+SAMENESS_CUES = ("同一", "同一个", "同一件", "同一台", "是不是", "一样的")
 
 
 def expand(
@@ -32,6 +33,7 @@ def expand(
     sysconn: Any,
     query: str,
     *,
+    history: list[str] | None = None,
     limit: int = 5,
     seed_limit: int | None = None,
     max_hops: int = 1,
@@ -43,7 +45,9 @@ def expand(
     seed_limit 允许比最终答案条数更宽（与 P3 的 ask 一致：先宽召回再按证据过滤），
     否则关联扩展的入口太窄，扩展无从谈起。
     """
-    seeds = read_service.retrieve(conn, query, limit=seed_limit or limit)
+    context = [item for item in (history or []) if item][-3:]
+    seed_query = " ".join(context + [query]) if context else query
+    seeds = read_service.retrieve(conn, seed_query, limit=seed_limit or limit)
     seed_ids = [row["id"] for row in seeds]
 
     edges: list[dict] = []
@@ -150,10 +154,14 @@ def assess(query: str, citations: list[dict], edges: list[dict]) -> dict:
         edge for edge in edges
         if edge["src_id"] in covered and edge["dst_id"] in covered
     ]
+    time_edges = [edge for edge in inner if edge["relation"].startswith("temporal_")]
+    # 两种"不确定"：①有时间边但都是重叠；②问先后却没有任何时间证据
     uncertain = bool(
         asks_order
-        and inner
-        and all(edge["relation"] == "temporal_overlap" for edge in inner)
+        and (
+            (time_edges and all(edge["relation"] == "temporal_overlap" for edge in time_edges))
+            or (not time_edges and len(covered) >= 2)
+        )
     )
     return {
         "level": level,
@@ -174,6 +182,7 @@ def ask(
     *,
     limit: int | None = None,
     max_hops: int = 1,
+    history: list[str] | None = None,
 ) -> dict:
     """带关联扩展的读路径（模板回答；不新增端点，供 /ask 内部复用）。"""
     q = (query or "").strip()
@@ -186,7 +195,10 @@ def ask(
     take = max(1, min(take, config.ASK_MAX_LIMIT))
 
     tokens = read_service._tokens(q)
-    expanded = expand(conn, sysconn, q, limit=take, seed_limit=max(take * 4, 10), max_hops=max_hops)
+    expanded = expand(
+        conn, sysconn, q, history=history, limit=take,
+        seed_limit=max(take * 4, 10), max_hops=max_hops,
+    )
     ids = expanded["seed_ids"] + expanded["expanded_ids"]
     # 关联类问题问的是"它们之间什么关系"，不要求引文里出现问题词；
     # 否则会出现"检索到了但对不上词 → 全被过滤 → 拒答"（基线里 78% 的拒答就是这么来的）。
@@ -206,6 +218,29 @@ def ask(
 
     judgement = assess(q, ordered, expanded["edges"])
 
+    # 问题比较的是哪两个对象？（实体对齐；确定性）
+    objects = entity_rules.objects_in_query(conn, q)
+    focus_ids: set[str] = set()
+    for obj in objects:
+        focus_ids.update(obj["experiences"])
+    asks_sameness = any(cue in q for cue in SAMENESS_CUES)
+    focus_edges = [
+        edge for edge in expanded["edges"]
+        if edge["src_id"] in focus_ids and edge["dst_id"] in focus_ids
+    ]
+    if len(objects) >= 2:
+        if judgement["asks_order"] and not any(
+            edge["relation"].startswith("temporal_") for edge in focus_edges
+        ):
+            judgement = {**judgement, "uncertain": True, "level": "partial",
+                         "reason": "no_time_evidence_between_objects",
+                         "focus_objects": [obj["name"] for obj in objects]}
+        if asks_sameness and not any(
+            edge["relation"].startswith("same_") for edge in focus_edges
+        ):
+            judgement = {**judgement, "cannot_confirm": True, "level": "partial",
+                         "focus_objects": [obj["name"] for obj in objects]}
+
     if not ordered or not judgement["sufficient"]:
         return {
             "mode": "template",
@@ -217,15 +252,72 @@ def ask(
             "sufficiency": judgement,
             "unanswerable": True,
             "reason": judgement["reason"],
+            "uncertain": bool(judgement.get("uncertain")),
+            "memory_coverage": "missing",
+            "answer_source": "none",
+            "tokens": tokens,
+            "scanned": len(ids),
+        }
+
+    # 问先后但只覆盖到一条经历：无法比较，明确说"不足"而不是给确定先后
+    if judgement["asks_order"] and judgement["covered"] < 2:
+        return {
+            "mode": "template",
+            "answer": "现有记录不足，无法比较先后。" + read_service._render(ordered),
+            "citations": ordered,
+            "edges": expanded["edges"],
+            "sufficiency": judgement,
+            "unanswerable": False,
+            "uncertain": True,
+            "reason": "cannot_compare",
+            "memory_coverage": "partial",
+            "answer_source": "memory",
+            "tokens": tokens,
+            "scanned": len(ids),
+        }
+
+    if judgement.get("cannot_confirm"):
+        answer = (
+            "现有证据不能确认它们是不是同一个（"
+            + "、".join(judgement.get("focus_objects") or [])
+            + "）。"
+        )
+        answer += read_service._render(ordered)
+        return {
+            "mode": "template",
+            "answer": answer,
+            "citations": ordered,
+            "edges": expanded["edges"],
+            "sufficiency": judgement,
+            "unanswerable": False,
+            "uncertain": True,
+            "reason": "cannot_confirm_same",
+            "memory_coverage": "partial",
+            "answer_source": "memory",
             "tokens": tokens,
             "scanned": len(ids),
         }
 
     if judgement["uncertain"]:
-        answer = "现有记录只能确定这几件事在时间上有重叠，无法排出先后。"
+        if judgement["edges"] and all(
+            edge["relation"] == "temporal_overlap" for edge in expanded["edges"]
+        ):
+            answer = "现有记录只能确定这几件事在时间上有重叠，无法排出先后。"
+        else:
+            answer = "现有记录没有足够的时间证据，无法排出先后。"
+        answer += read_service._render(ordered)
+    elif judgement["level"] == "partial" and judgement["asks_relation"]:
+        # 关键：明确表态"不能确认是同一件"，而不是只列引文
+        answer = "这些记录彼此相关，但现有证据不能确认它们是同一件事或同一个对象。"
         answer += read_service._render(ordered)
     else:
-        answer = read_service._render(ordered)
+        gaps = read_service.attribute_gaps(q, ordered)
+        if gaps:
+            answer = f"记忆中没有记录到所问的「{'、'.join(gaps)}」。" + read_service._render(ordered)
+            judgement = {**judgement, "attribute_gaps": gaps}
+            judgement["level"] = "partial"
+        else:
+            answer = read_service._render(ordered)
 
     return {
         "mode": "template",
@@ -235,6 +327,8 @@ def ask(
         "sufficiency": judgement,
         "unanswerable": False,
         "uncertain": judgement["uncertain"],
+        "memory_coverage": "full",
+        "answer_source": "memory",
         "reason": None,
         "tokens": tokens,
         "scanned": len(ids),

@@ -1,0 +1,17 @@
+{
+  "baseline": {
+    "n": 27,
+    "full_rate": 0.667,
+    "mean_recall": 0.809
+  },
+  "keywords": {
+    "n": 27,
+    "full_rate": 0.667,
+    "mean_recall": 0.809
+  },
+  "assoc": {
+    "n": 27,
+    "full_rate": 0.63,
+    "mean_recall": 0.796
+  }
+}

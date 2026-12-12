@@ -1,0 +1,38 @@
+{
+  "all": {
+    "baseline": {
+      "n": 21,
+      "hit_rate": 0.762
+    },
+    "rewrite": {
+      "n": 21,
+      "hit_rate": 0.952
+    },
+    "context": {
+      "n": 21,
+      "hit_rate": 0.905
+    },
+    "boost": {
+      "n": 21,
+      "hit_rate": 0.762
+    }
+  },
+  "followups_only": {
+    "baseline": {
+      "n": 13,
+      "hit_rate": 0.615
+    },
+    "rewrite": {
+      "n": 13,
+      "hit_rate": 0.923
+    },
+    "context": {
+      "n": 13,
+      "hit_rate": 0.846
+    },
+    "boost": {
+      "n": 13,
+      "hit_rate": 0.615
+    }
+  }
+}

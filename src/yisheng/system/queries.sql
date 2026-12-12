@@ -160,3 +160,48 @@ SELECT * FROM experiences WHERE id = :id
 
 -- name: assoc.interpretation_by_id
 SELECT id, content FROM interpretations WHERE id = :id
+
+-- name: audit.versions
+SELECT id, generator_kind, recorded_at FROM interpretations
+ WHERE experience_id = :experience_id
+ ORDER BY recorded_at ASC
+
+-- name: audit.belief_at
+SELECT id, generator_kind, recorded_at FROM interpretations
+ WHERE experience_id = :experience_id AND recorded_at <= :at
+ ORDER BY recorded_at DESC LIMIT 1
+
+-- name: audit.sources
+SELECT COALESCE(source, '(none)') AS source, COUNT(*) AS n
+  FROM experiences GROUP BY COALESCE(source, '(none)')
+
+-- name: audit.interpretation
+SELECT * FROM interpretations WHERE id = :id
+
+-- name: audit.interpretation_entities
+SELECT i.id AS id, i.experience_id AS experience_id, i.content AS content
+  FROM interpretation_heads h
+  JOIN interpretations i ON i.id = h.interpretation_id
+
+-- name: session.next_index
+SELECT COALESCE(MAX(turn_index) + 1, 0) AS next_index
+  FROM working_context WHERE session_id = :session_id
+
+-- name: session.append
+INSERT INTO working_context (session_id, turn_index, role, text, created_at)
+VALUES (:session_id, :turn_index, :role, :text, :created_at)
+
+-- name: session.recent
+SELECT text FROM working_context
+ WHERE session_id = :session_id AND role = 'user'
+ ORDER BY turn_index DESC LIMIT :limit
+
+-- name: session.purge
+DELETE FROM working_context
+ WHERE created_at < datetime('now', '-' || :ttl_minutes || ' minutes')
+
+-- name: session.counts
+SELECT COUNT(*) AS n, COUNT(DISTINCT session_id) AS s FROM working_context
+
+-- name: session.clear
+DELETE FROM working_context WHERE session_id = :session_id

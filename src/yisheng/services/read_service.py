@@ -204,6 +204,27 @@ def expand_query(provider: Any, query: str) -> list[str]:
         return []
 
 
+# 常见"属性词"：问题里出现、但证据里没有，说明记忆缺这项（不是没有实体，是缺属性）
+ATTRIBUTE_TERMS = (
+    "生日", "出生", "籍贯", "年龄", "身高", "体重", "电话", "地址", "邮箱",
+    "价格", "多少钱", "型号", "品牌", "产地", "成分", "保质期",
+    "发表了", "发表于", "发表在", "刊登", "出版", "出版社", "刊物", "ISBN",
+    "哪年", "哪一年", "什么时候",
+    "多久", "多长时间", "几点", "星期几", "日期",
+)
+
+
+def attribute_gaps(query: str, citations: list[dict[str, Any]]) -> list[str]:
+    """返回"问题问了、但证据里没有"的属性词。"""
+    asked = [term for term in ATTRIBUTE_TERMS if term in query]
+    if not asked:
+        return []
+    corpus = " ".join(
+        f"{item.get('quote') or ''} {item.get('statement') or ''}" for item in citations
+    )
+    return [term for term in asked if term not in corpus]
+
+
 def retrieve(conn: sqlite3.Connection, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
     """检索候选经历（B0 第①段），供评估与 /ask 复用。
 
@@ -229,6 +250,7 @@ def ask(
     limit: int | None = None,
     provider: Any = None,
     mode: str | None = None,
+    history: list[str] | None = None,
 ) -> dict[str, Any]:
     q = (query or "").strip()
     if not q:
@@ -240,7 +262,25 @@ def ask(
     take = max(1, min(take, config.ASK_MAX_LIMIT))
 
     tokens = _tokens(q)
-    experiences = _search(conn, tokens)[: max(take * 4, 10)]
+    # 会话上下文：把最近几轮拼进**检索**输入；证据过滤允许命中"上文里的词"，
+    # 因为追问本身通常不含对象名（见 docs/对话回忆实验-20261212.md）
+    context = [item for item in (history or []) if item][-3:]
+    # 只有"追问"才用上下文：代词/省略/接续词，或极短的接续句。
+    # 否则（如历史之后突然问"量子退相干"）上下文会把无关问题放进来。
+    is_followup = bool(context) and any(
+        cue in q for cue in ("那", "它", "后来", "这个", "那个", "呢", "还", "再")
+    )
+    if is_followup:
+        # 分别检索再合并：_search 只用前 6 个词，拼在一起的字符串会把上文词挤掉
+        context_tokens = _tokens(" ".join(context))
+        merged: dict[str, dict[str, Any]] = {}
+        for row in _search(conn, tokens) + _search(conn, context_tokens):
+            merged.setdefault(row["id"], row)
+        experiences = list(merged.values())[: max(take * 4, 10)]
+        filter_tokens = tokens + [word for word in context_tokens if word not in tokens]
+    else:
+        experiences = _search(conn, tokens)[: max(take * 4, 10)]
+        filter_tokens = tokens
 
     citations: list[dict[str, Any]] = []
     saw_interpretation = False
@@ -265,7 +305,7 @@ def ask(
             continue
         found: list[dict[str, Any]] = []
         for row in citable_versions:
-            found.extend(_fact_citations(experience, dict(row), tokens))
+            found.extend(_fact_citations(experience, dict(row), filter_tokens))
         if not found:
             found = _summary_citation(experience, dict(citable_versions[-1]))
         citations.extend(found)
@@ -274,12 +314,13 @@ def ask(
     # 词少时（≤3 个）放宽到 1，避免短查询全被拒。
     # 相关性门槛（按单条引文）：只命中一个词往往是"答非所问"（问光速却引用"月光"）。
     # 短查询（≤5 个词）放宽到 1，避免"荷塘月色 荷花"这类多概念短查询被误杀。
-    min_hits = 2 if len(tokens) >= 6 else 1
+    # 有会话上下文时门槛降到 1：追问本身词少，相关性已由上文检索建立
+    min_hits = 1 if is_followup else (2 if len(tokens) >= 6 else 1)
     if min_hits > 1:
         citations = [
             item
             for item in citations
-            if sum(1 for token in tokens if token in item["quote"] or token in item["statement"]) >= min_hits
+            if sum(1 for token in filter_tokens if token in item["quote"] or token in item["statement"]) >= min_hits
         ]
 
     # 去重（同区间同引文只出现一次），并按时间倒序
@@ -296,6 +337,9 @@ def ask(
             "citations": [],
             "unanswerable": True,
             "reason": "no_evidence" if (not saw_interpretation or saw_citable) else "not_citable",
+        "memory_coverage": "missing",
+        "answer_source": "none",
+        "used_context": len(context),
             "tokens": tokens,
             "scanned": len(experiences),
         }
@@ -304,6 +348,8 @@ def ask(
     answer_mode = (mode or config.ASK_ANSWER_MODE or "template").lower()
     if answer_mode == "llm":
         claims = answer_service.generate_claims(provider, query=q, citations=ordered)
+        # 主张级支撑：引文必须真的支撑这句话（防"归因盲区"）
+        claims, dropped_claims = answer_service.verify_support(claims, ordered)
         if claims:
             return {
                 "mode": "llm",
@@ -312,9 +358,29 @@ def ask(
                 "citations": ordered,
                 "unanswerable": False,
                 "reason": None,
+                "memory_coverage": "full",
+                "answer_source": "memory",
+                "used_context": len(context),
+                "dropped_claims": dropped_claims,
                 "tokens": tokens,
                 "scanned": len(experiences),
             }
+
+    gaps = attribute_gaps(q, ordered)
+    if gaps:
+        note = f"记忆中没有记录到所问的「{'、'.join(gaps)}」。"
+        return {
+            "mode": "template",
+            "answer": note + _render(ordered),
+            "citations": ordered,
+            "unanswerable": False,
+            "reason": "attribute_missing",
+            "memory_coverage": "partial",
+            "answer_source": "memory",
+            "attribute_gaps": gaps,
+            "tokens": tokens,
+            "scanned": len(experiences),
+        }
 
     return {
         "mode": "template",
@@ -322,6 +388,9 @@ def ask(
         "citations": ordered,
         "unanswerable": False,
         "reason": None,
+        "memory_coverage": "full",
+        "answer_source": "memory",
+        "used_context": len(context),
         "tokens": tokens,
         "scanned": len(experiences),
     }

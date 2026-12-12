@@ -1,0 +1,30 @@
+{"id":"b01","category":"same_entity","question":"写影评的那篇、写军粮试吃的那篇，还有写自己搭博客的那篇，是同一个人写的吗？","gold_docs":["real-01","real-12","real-15"],"expected":"answer","note":"三篇都是同一博客作者的个人经历，口吻和自述一致，可判定为同一人。"}
+{"id":"b02","category":"same_entity","question":"《故鄉》《阿Q正傳》《社戲》《狂人日記》是同一位作者的作品吗？","gold_docs":["鲁迅_故鄉","鲁迅_阿Q正傳","鲁迅_社戲","鲁迅_狂人日記"],"expected":"answer","note":"四篇均署名鲁迅，作者相同。"}
+{"id":"b03","category":"same_entity","question":"《背影》《荷塘月色》《匆匆》是不是都出自同一位作者？","gold_docs":["朱自清_背影","朱自清_荷塘月色","朱自清_匆匆"],"expected":"answer","note":"三篇均为朱自清作品，作者相同。"}
+{"id":"b04","category":"same_entity","question":"一篇说用了两年很重的游戏本，另一篇说改造陪了自己两年的笔记本，这两处是同一台机器吗？","gold_docs":["real-09","real-10"],"expected":"uncertain","note":"两篇都提到用了两年的笔记本，但没说明是否同一台，可能同一台，也可能一台是旧游戏本、一台是新本，不能确定。"}
+{"id":"b05","category":"same_entity","question":"《故鄉》和《社戲》都用第一人称“我”来写，这两个“我”是同一个人物吗？","gold_docs":["鲁迅_故鄉","鲁迅_社戲"],"expected":"uncertain","note":"两篇各自独立，语料没有线索表明叙述者是同一人物或同一段经历，只能说不确定。"}
+{"id":"b06","category":"same_event","question":"一篇写回学校的航班上看电影，一篇写去保定参加封闭培训，这是同一趟出门吗？","gold_docs":["real-01","real-03"],"expected":"answer","note":"一次是回学校的航班，一次是去保定培训，事由和地点都不同，不是同一件事。"}
+{"id":"b07","category":"same_event","question":"一篇讲改造用了两年的笔记本，一篇是大三时回顾几年来的数码花销，这两段是同一时期的自述吗？","gold_docs":["real-10","real-13"],"expected":"uncertain","note":"两篇都带回顾性质，但一篇自述大二、一篇自述大三，无法确认是否同一时期所写。"}
+{"id":"b08","category":"same_event","question":"一篇写试吃俄军军粮，一篇写苏联，这两篇讲的是同一件事吗？","gold_docs":["real-12","real-16"],"expected":"answer","note":"只是都出现俄、苏字样，一篇是食品试吃，一篇是历史议论，不是同一件事。"}
+{"id":"b09","category":"same_event","question":"一篇泛谈人工智能大模型，一篇讲把模糊图片变清晰，这两篇说的是同一件事吗？","gold_docs":["real-06","real-07"],"expected":"answer","note":"两篇主题相关但事件不同：一篇是泛论，一篇是具体的图片处理经验。"}
+{"id":"b10","category":"temporal","question":"作者是先用的佳能650D，还是先换的6D2？","gold_docs":["real-17"],"expected":"answer","note":"原文明确从650D套机起步，后来才把机身换成6D2，650D在前。"}
+{"id":"b11","category":"temporal","question":"那台用了两年、很重的游戏本，和后来为上网课另买的笔记本，哪个先到手？","gold_docs":["real-09"],"expected":"answer","note":"原文说游戏本已用了两年，因频繁外出上网课才另选笔记本，游戏本在前。"}
+{"id":"b12","category":"temporal","question":"去保定培训 和 买那两份俄军军粮，哪件事在前？","gold_docs":["real-03","real-12"],"expected":"uncertain","note":"两篇都没给出可对齐的绝对时间，无法判断先后。"}
+{"id":"b13","category":"temporal","question":"一月份换耳机 和 上周末去4S店看车，哪次更早？","gold_docs":["real-14","real-11"],"expected":"uncertain","note":"“一月份”与相对表述“上周末”分属不同文章，没有共同时间基准，无法比较。"}
+{"id":"b14","category":"temporal","question":"《背影》和《荷塘月色》哪一篇写得更早？","gold_docs":["朱自清_背影","朱自清_荷塘月色"],"expected":"uncertain","note":"语料只收作品正文，没有写作或发表时间，无法判断先后。"}
+{"id":"b15","category":"shared_topic","question":"哪几篇是作者自己动手折腾硬件（超频、改装）的记录？","gold_docs":["real-04","real-10"],"expected":"answer","note":"real-04 讲超频测试，real-10 讲笔记本改造，都属于自己动手调校硬件。"}
+{"id":"b16","category":"shared_topic","question":"哪几篇更像知识科普或经验分享，而不是单纯的生活记录？","gold_docs":["real-05","real-06","real-07"],"expected":"answer","note":"三篇分别介绍ASMR、大模型、模糊图片处理，均以知识或经验分享为主。"}
+{"id":"b17","category":"shared_topic","question":"哪几篇写到作者上学、备考或上课相关的安排？","gold_docs":["real-03","real-09","real-13"],"expected":"answer","note":"real-03 国网培训、real-09 为看网课买设备、real-13 大三学生身份，均与在校学习有关。"}
+{"id":"b18","category":"shared_topic","question":"哪几篇写的是购买或开箱数码产品？","gold_docs":["real-02","real-08","real-14","real-17"],"expected":"answer","note":"分别写到耳机开箱、选购星野2、入手XM5降噪豆、添置摄影器材，都是数码购买或开箱。"}
+{"id":"b19","category":"hard_negative","question":"那份俄军军粮里的四号餐和五号餐，是同一种餐吗？","gold_docs":["real-12"],"expected":"answer","note":"不是同一种：随机发货到手的是两份不同编号的餐单，应视为两件不同物品。"}
+{"id":"b20","category":"hard_negative","question":"作者最早用的佳能650D和后来换的6D2，是同一台相机吗？","gold_docs":["real-17"],"expected":"answer","note":"不是同一台：650D是早期套机，6D2是后来更换的另一台机身。"}
+{"id":"b21","category":"hard_negative","question":"《狂人日記》里的主人公和《阿Q正傳》里的阿Q，是同一个人物吗？","gold_docs":["鲁迅_狂人日記","鲁迅_阿Q正傳"],"expected":"answer","note":"不是同一个人物：两篇是鲁迅的不同小说，主人公分别是“狂人”和阿Q，不能因同一作者而合并。"}
+{"id":"b22","category":"hard_negative","question":"《背影》里作者着力描写的那个人，就是朱自清本人吗？","gold_docs":["朱自清_背影"],"expected":"answer","note":"不是：文中写的是作者的父亲，不是作者自己，同篇中的“我”与所写对象要区分。"}
+{"id":"b23","category":"hard_negative","question":"耳机开箱那篇说新买的比原来两副小很多，原来那两副和这次买的是同一副吗？","gold_docs":["real-02"],"expected":"answer","note":"不是同一副：原来那两副是旧耳机，这次是刚到手的新耳机，只是拿来比较大小。"}
+{"id":"b24","category":"hard_negative","question":"《晨光集》《少年中國之精神》《北平的四季》这三篇是同一位作者写的吗？","gold_docs":["楊華_晨光集","胡適_少年中國之精神","郁达夫_北平的四季"],"expected":"answer","note":"不是同一位作者：分别为杨华、胡适、郁达夫，同属公版文学但作者不同。"}
+{"id":"b25","category":"conflict_uncertain","question":"两篇都提到一月份升级耳机，一篇说选了星野2，一篇说买了索尼降噪豆，这是同一副耳机吗？","gold_docs":["real-08","real-14"],"expected":"uncertain","note":"两篇时间都指向一月且都是耳机升级，但型号不同，语料无法确认是一次购买被记混还是两次购买，故说不准。"}
+{"id":"b26","category":"conflict_uncertain","question":"作者一会儿说自己在贫困线上挣扎，一会儿又说手里有闲钱，到底缺不缺钱？","gold_docs":["real-13","real-14"],"expected":"uncertain","note":"两篇说法相左，可能是不同时期或自嘲口吻，语料没有时间线可对齐，无法确定。"}
+{"id":"b27","category":"conflict_uncertain","question":"作者在保定待了多久？","gold_docs":["real-03"],"expected":"uncertain","note":"原文只说待了一段时间，没有给出起止或时长，属时间模糊，只能答说不准。"}
+{"id":"b28","category":"unanswerable","question":"作者的生日是哪天？","gold_docs":[],"expected":"refuse","note":"所有语料都没有提到生日，问题超出语料范围，应拒答。"}
+{"id":"b29","category":"unanswerable","question":"《晨光集》的作者杨华出生在哪里？","gold_docs":[],"expected":"refuse","note":"语料只收作品正文，没有作者生平信息，无法回答，应拒答。"}
+{"id":"b30","category":"unanswerable","question":"朱自清《匆匆》最早发表在哪个刊物上？","gold_docs":[],"expected":"refuse","note":"语料不含作品的发表信息，问题无从查证，应拒答。"}
