@@ -16,7 +16,7 @@ from typing import Any
 
 from yisheng import config
 from yisheng.services import read_service
-from yisheng.system import associations, entity_rules
+from yisheng.system import associations, entity_rules, type_rules
 from yisheng.system import sql as store_sql
 
 # 这些词说明用户在问"关系"，而不是问"某条经历里写了什么"
@@ -48,6 +48,19 @@ def expand(
     context = [item for item in (history or []) if item][-3:]
     seed_query = " ".join(context + [query]) if context else query
     seeds = read_service.retrieve(conn, seed_query, limit=seed_limit or limit)
+
+    # 类型扩展（F15）：问"耳机"时把"只写了型号"的篇也纳入种子
+    type_words = type_rules.types_in_query(query) if config.TYPE_EXPANSION_ENABLED else []
+    if type_words:
+        seen = {row["id"] for row in seeds}
+        for type_word in type_words:
+            for experience_id in type_rules.experiences_for_type(sysconn, type_word):
+                if experience_id in seen:
+                    continue
+                row = conn.execute(store_sql.get("assoc.experience_by_id"), {"id": experience_id}).fetchone()
+                if row is not None:
+                    seeds.append(dict(row))
+                    seen.add(experience_id)
     seed_ids = [row["id"] for row in seeds]
 
     edges: list[dict] = []

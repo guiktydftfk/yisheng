@@ -158,3 +158,20 @@ CREATE TABLE IF NOT EXISTS document_meta (
     source        TEXT,
     updated_at    TEXT NOT NULL
 );
+
+-- ---------------------------------------------------------------------------
+-- 类型/上位词（2026-12-13，F15）
+--
+-- 从"正文里同时出现泛称与型号"的共现学出来的映射，确定性、可重建。
+-- 例：某篇写了"水月雨星野2耳机" → (星野2, 耳机)。
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS entity_type (
+    name                   TEXT NOT NULL,
+    type                   TEXT NOT NULL,
+    evidence_experience_id TEXT NOT NULL,
+    source                 TEXT,
+    updated_at             TEXT NOT NULL,
+    PRIMARY KEY (name, type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_entity_type_type ON entity_type(type);

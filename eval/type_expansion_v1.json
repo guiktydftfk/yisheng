@@ -1,0 +1,47 @@
+{
+  "pairs_learned": 178,
+  "raw_pairs": 818,
+  "baseline_recall": 1.0,
+  "expanded_recall": 1.0,
+  "rows": [
+    {
+      "query": "耳机",
+      "gold": 3,
+      "before": 3,
+      "after": 3,
+      "model_names": [
+        "AZ100",
+        "AZ80",
+        "Buds2",
+        "DB2",
+        "XM5"
+      ]
+    },
+    {
+      "query": "笔记本",
+      "gold": 2,
+      "before": 2,
+      "after": 2,
+      "model_names": [
+        "AZ100",
+        "AZ80",
+        "BV1J",
+        "BV1S",
+        "Buds2"
+      ]
+    },
+    {
+      "query": "相机",
+      "gold": 1,
+      "before": 1,
+      "after": 1,
+      "model_names": [
+        "D2",
+        "DX3",
+        "F4",
+        "一代100",
+        "一代24"
+      ]
+    }
+  ]
+}

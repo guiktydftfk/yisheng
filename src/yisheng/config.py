@@ -77,6 +77,12 @@ ASK_MAX_CLAIMS: int = int(os.environ.get("YISHENG_ASK_MAX_CLAIMS", "6"))
 CLARIFY_MAX_QUERY_CHARS: int = int(os.environ.get("YISHENG_CLARIFY_MAX_CHARS", "4"))
 CLARIFY_MAX_CANDIDATES: int = int(os.environ.get("YISHENG_CLARIFY_CANDIDATES", "3"))
 
+# 类型/上位词扩展（F15）。默认**关闭**：
+# 2026-12-13 实测，本语料里"耳机/笔记本/相机"这些泛称本来就在相关文档里出现，
+# 基线召回 100%，扩展零增益；而学出来的"型号"有 818 条原始、过滤后仍 178 条噪声。
+# 结论见 docs/F15-类型上位词-20261213.md。
+TYPE_EXPANSION_ENABLED: bool = os.environ.get("YISHENG_TYPE_EXPANSION", "0") == "1"
+
 # --------------------------------------------------------------------------
 # 网络：默认只监听回环地址（总纲要求，不得暴露公网）
 # --------------------------------------------------------------------------

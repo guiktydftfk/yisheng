@@ -17,7 +17,7 @@ import sqlite3
 from typing import Any
 
 from .. import config
-from ..system import doc_meta
+from ..system import doc_meta, type_rules
 from ..system import sql as store_sql
 from . import answer_service, interpretation_service
 
@@ -344,6 +344,7 @@ def ask(
     provider: Any = None,
     mode: str | None = None,
     history: list[str] | None = None,
+    sysconn: Any = None,
 ) -> dict[str, Any]:
     q = (query or "").strip()
     if not q:
@@ -379,6 +380,37 @@ def ask(
     else:
         experiences = _search(conn, tokens)[: max(take * 4, 10)]
         filter_tokens = tokens
+
+    # 类型扩展（F15）：问"耳机"时，把学过"星野2 是耳机"的那些篇也召回
+    type_words = type_rules.types_in_query(q) if config.TYPE_EXPANSION_ENABLED else []
+    if type_words:
+        opened = None
+        if sysconn is None:
+            try:
+                from ..system import store as system_store
+
+                opened = system_store.connect()
+                sysconn = opened
+            except Exception:  # noqa: BLE001
+                sysconn = None
+        if sysconn is not None:
+            seen = {row["id"] for row in experiences}
+            for type_word in type_words:
+                filter_tokens = filter_tokens + [
+                    name for name in type_rules.model_names(sysconn, type_word)
+                    if name not in filter_tokens and name not in q
+                ]
+                for experience_id in type_rules.experiences_for_type(sysconn, type_word):
+                    if experience_id in seen:
+                        continue
+                    row = conn.execute(
+                        store_sql.get("assoc.experience_by_id"), {"id": experience_id}
+                    ).fetchone()
+                    if row is not None:
+                        experiences.append(dict(row))
+                        seen.add(experience_id)
+        if opened is not None:
+            opened.close()
 
     # 澄清优先：歧义时列候选，不硬答也不直接拒答（仅在没有可用上下文时）
     if not use_context:

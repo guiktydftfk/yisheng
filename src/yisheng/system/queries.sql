@@ -224,3 +224,23 @@ SELECT * FROM document_meta ORDER BY title
 
 -- name: exp.id_by_content_sha
 SELECT id FROM experiences WHERE content_sha256 = :sha
+
+-- name: type.upsert
+INSERT INTO entity_type (name, type, evidence_experience_id, source, updated_at)
+VALUES (:name, :type, :evidence_experience_id, :source, :updated_at)
+ON CONFLICT(name, type) DO UPDATE SET
+    evidence_experience_id = excluded.evidence_experience_id,
+    source = excluded.source,
+    updated_at = excluded.updated_at
+
+-- name: type.by_type
+SELECT name FROM entity_type WHERE type = :type ORDER BY name
+
+-- name: type.experiences
+SELECT DISTINCT evidence_experience_id FROM entity_type WHERE type = :type
+
+-- name: type.counts
+SELECT COUNT(*) AS n, COUNT(DISTINCT type) AS t FROM entity_type
+
+-- name: exp.all_contents
+SELECT id, content FROM experiences ORDER BY sequence

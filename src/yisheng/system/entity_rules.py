@@ -68,6 +68,18 @@ def mentions(conn: Any) -> list[dict]:
     return out
 
 
+def lexical_candidates(content: str) -> list[tuple[str, int, int]]:
+    """从一段正文里抓"型号样式"的词（XM5 / 650D / 星野2）。"""
+    found: list[tuple[str, int, int]] = []
+    for match in LEXICAL.finditer(content):
+        found.append((match.group(0), match.start(), match.end()))
+    for match in CJK_MODEL.finditer(content):
+        prefix = match.group(1)
+        name = prefix[-2:] + match.group(2) if len(prefix) >= 2 else prefix + match.group(2)
+        found.append((name, match.end() - len(name), match.end()))
+    return found
+
+
 def lexical_mentions(conn: Any) -> list[dict]:
     """解释里没有实体时的词法回退：抓型号样式的词。"""
     rows = conn.execute(sql.get("assoc.time_records")).fetchall()
