@@ -28,9 +28,10 @@ def _seed(db_path):
     for key, text in DOCS.items():
         row = experience_service.record_experience(conn, content=text)
         quote = text[:10]
+        start = 0
         payload = {
             "schema": "interp-1",
-            "facts": [{"text": quote, "evidence": [{"start": 0, "end": len(quote), "quote": quote}]}],
+            "facts": [{"text": quote, "evidence": [{"start": start, "end": start + len(quote), "quote": quote}]}],
             "unknowns": [],
             "time": {"raw": None},
         }
@@ -127,3 +128,29 @@ def test_working_context_is_not_long_term_memory(db_path):
         assert "working_context" in names
     finally:
         sysconn.close()
+
+def test_context_used_when_question_has_no_topic_overlap(db_path):
+    """规则②：问题与上文没有共同内容词 → 只能靠上文。"""
+    init_db(db_path)
+    conn = connect(db_path)
+    try:
+        text = "倒腾摄影一年多，机身从650D换成了6D2。"
+        row = experience_service.record_experience(conn, content=text)
+        quote = "机身从650D换成了6D2"
+        start = text.index(quote)
+        payload = {
+            "schema": "interp-1",
+            "facts": [{"text": quote, "evidence": [{"start": start, "end": start + len(quote), "quote": quote}]}],
+            "unknowns": [],
+            "time": {"raw": None},
+        }
+        interpretation_service.create_interpretation(
+            conn, experience_id=row["id"], generator_kind="manual",
+            content=json.dumps(payload, ensure_ascii=False),
+        )
+        result = read_service.ask(conn, "第一台机身是什么", history=["我玩摄影的事"])
+        assert result["used_context"] == 1
+        assert result["citations"], "应当能引用摄影那条经历"
+    finally:
+        conn.close()
+

@@ -24,6 +24,24 @@ _CJK = re.compile(r"[\u4e00-\u9fff]+")
 _WORD = re.compile(r"[A-Za-z0-9]{2,}")
 
 
+# 这些二元组几乎是纯语法成分，不能用来证明"引文与问题相关"
+STOP_BIGRAMS = {
+    "中的", "一个", "什么", "怎么", "是不", "不是", "可以", "这个", "那个",
+    "我们", "他们", "自己", "因为", "所以", "但是", "然后", "如果", "就是",
+    "没有", "已经", "时候", "现在", "一下", "一直", "还是", "或者", "以及",
+}
+
+
+def _content_tokens(tokens: list[str]) -> list[str]:
+    """去掉虚词；如果一个都不剩，退回原列表（避免全被挡掉）。
+
+    2026-12-13 试过再过滤"跨词碎片"（机的/中的），实测把追问命中从 61.5% 拉到 46.2%，
+    净负收益，已回退。见 docs/会话层实现-20261213.md §八。
+    """
+    kept = [token for token in tokens if token not in STOP_BIGRAMS]
+    return kept or tokens
+
+
 def _tokens(query: str) -> list[str]:
     """把问题切成检索词：英文/数字词 + 中文二字组 + 整段中文。"""
     words = set(_WORD.findall(query))
@@ -262,22 +280,27 @@ def ask(
     take = max(1, min(take, config.ASK_MAX_LIMIT))
 
     tokens = _tokens(q)
-    # 会话上下文：把最近几轮拼进**检索**输入；证据过滤允许命中"上文里的词"，
-    # 因为追问本身通常不含对象名（见 docs/对话回忆实验-20261212.md）
+    # 会话上下文：把最近几轮拼进**检索**输入（见 docs/对话回忆实验-20261212.md）
     context = [item for item in (history or []) if item][-3:]
-    # 只有"追问"才用上下文：代词/省略/接续词，或极短的接续句。
-    # 否则（如历史之后突然问"量子退相干"）上下文会把无关问题放进来。
-    is_followup = bool(context) and any(
-        cue in q for cue in ("那", "它", "后来", "这个", "那个", "呢", "还", "再")
-    )
-    if is_followup:
+    context_tokens = _tokens(" ".join(context)) if context else []
+    # 追问判定（两条规则的或）：
+    # ① 命中指代/接续词（那/它/后来/呢…）→ 相关性由上文建立，门槛可降到 1；
+    # ② 问题与上文**没有任何共同内容词** → 它只能靠上文（"第一台机身是什么"），
+    #    但仍用原问题的词做证据门槛，避免无关问题借上下文混进来。
+    cue_hit = any(cue in q for cue in ("那", "它", "后来", "这个", "那个", "呢", "还", "再"))
+    overlaps_history = bool(set(tokens) & set(context_tokens))
+    context_only = bool(context) and not cue_hit and not overlaps_history
+    use_context = bool(context) and (cue_hit or context_only)
+
+    if use_context:
         # 分别检索再合并：_search 只用前 6 个词，拼在一起的字符串会把上文词挤掉
-        context_tokens = _tokens(" ".join(context))
         merged: dict[str, dict[str, Any]] = {}
         for row in _search(conn, tokens) + _search(conn, context_tokens):
             merged.setdefault(row["id"], row)
         experiences = list(merged.values())[: max(take * 4, 10)]
-        filter_tokens = tokens + [word for word in context_tokens if word not in tokens]
+        filter_tokens = (
+            tokens + [word for word in context_tokens if word not in tokens] if cue_hit else tokens
+        )
     else:
         experiences = _search(conn, tokens)[: max(take * 4, 10)]
         filter_tokens = tokens
@@ -315,13 +338,16 @@ def ask(
     # 相关性门槛（按单条引文）：只命中一个词往往是"答非所问"（问光速却引用"月光"）。
     # 短查询（≤5 个词）放宽到 1，避免"荷塘月色 荷花"这类多概念短查询被误杀。
     # 有会话上下文时门槛降到 1：追问本身词少，相关性已由上文检索建立
-    min_hits = 1 if is_followup else (2 if len(tokens) >= 6 else 1)
-    if min_hits > 1:
-        citations = [
-            item
-            for item in citations
-            if sum(1 for token in filter_tokens if token in item["quote"] or token in item["statement"]) >= min_hits
-        ]
+    # 用了上下文就放宽到 1：相关性已由上文的召回建立，但仍要求命中问题自身的词
+    # 用了上下文就放宽到 1，但只统计"内容词"——"中的/一个"不能当相关证据
+    gate_tokens = _content_tokens(filter_tokens) if use_context else filter_tokens
+    min_hits = 1 if use_context else (2 if len(filter_tokens) >= 6 else 1)
+    # 总是过滤：min_hits=1 时也要"至少有 1 个内容词命中"，否则虚词会把无关引文放进来
+    citations = [
+        item
+        for item in citations
+        if sum(1 for token in gate_tokens if token in item["quote"] or token in item["statement"]) >= min_hits
+    ]
 
     # 去重（同区间同引文只出现一次），并按时间倒序
     unique: dict[str, dict[str, Any]] = {}
