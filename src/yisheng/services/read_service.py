@@ -244,13 +244,46 @@ def attribute_gaps(query: str, citations: list[dict[str, Any]]) -> list[str]:
     return [term for term in asked if term not in corpus]
 
 
+def _rrf_fuse(
+    lexical: list[dict[str, Any]],
+    semantic_ids: list[str],
+    *,
+    k: int = 10,
+) -> list[dict[str, Any]]:
+    """倒数排名融合：两路各给名次，按 1/(k+rank) 相加。"""
+    by_id = {row["id"]: row for row in lexical}
+    scores: dict[str, float] = {}
+    for position, row in enumerate(lexical, 1):
+        scores[row["id"]] = scores.get(row["id"], 0.0) + 1.0 / (k + position)
+    for position, experience_id in enumerate(semantic_ids, 1):
+        scores[experience_id] = scores.get(experience_id, 0.0) + 1.0 / (k + position)
+    ordered = sorted(scores, key=lambda key: scores[key], reverse=True)
+    return [by_id[key] for key in ordered if key in by_id]
+
+
 def retrieve(conn: sqlite3.Connection, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
     """检索候选经历（B0 第①段），供评估与 /ask 复用。
 
     返回按命中词数排序的经历行（含 id/content/recorded_at/sequence）。
     """
     tokens = _tokens(query)
-    return _search(conn, tokens)[:limit]
+    lexical = _search(conn, tokens)[: max(limit * 4, 20)]
+    rows = lexical[:limit]
+
+    # 嵌入检索（F17）：BM25 + 语义 RRF 融合；不可用时保持 BM25
+    if config.EMBED_ENABLED:
+        from . import embedding
+
+        scores = embedding.similarities(
+            query,
+            [" ".join(str(row["content"]).split())[:600] for row in lexical],
+            config.EMBED_MODEL_DIR or None,
+        )
+        if scores:
+            order = sorted(range(len(lexical)), key=lambda index: scores[index], reverse=True)
+            semantic_ids = [lexical[index]["id"] for index in order]
+            rows = _rrf_fuse(lexical, semantic_ids, k=config.EMBED_RRF_K)[:limit]
+    return rows
 
 
 def retrieve_with_expansion(

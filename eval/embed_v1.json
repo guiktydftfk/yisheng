@@ -1,0 +1,271 @@
+{
+  "summary": {
+    "unanswerable": {
+      "n": 12,
+      "max_score": 0.631,
+      "mean_score": 0.579
+    },
+    "dialogue": {
+      "n": 21,
+      "min_score": 0.523,
+      "mean_score": 0.611,
+      "hit_top3": 20
+    },
+    "thresholds": {
+      "0.4": {
+        "unanswerable_refused": 0,
+        "dialogue_blocked": 0
+      },
+      "0.45": {
+        "unanswerable_refused": 0,
+        "dialogue_blocked": 0
+      },
+      "0.5": {
+        "unanswerable_refused": 0,
+        "dialogue_blocked": 0
+      },
+      "0.55": {
+        "unanswerable_refused": 2,
+        "dialogue_blocked": 3
+      },
+      "0.6": {
+        "unanswerable_refused": 8,
+        "dialogue_blocked": 12
+      },
+      "0.65": {
+        "unanswerable_refused": 12,
+        "dialogue_blocked": 16
+      }
+    }
+  },
+  "rows": [
+    {
+      "kind": "unanswerable",
+      "query": "作者的生日是哪天",
+      "score": 0.54
+    },
+    {
+      "kind": "unanswerable",
+      "query": "量子计算机的退相干时间",
+      "score": 0.562
+    },
+    {
+      "kind": "unanswerable",
+      "query": "明朝最后一个皇帝是谁",
+      "score": 0.504
+    },
+    {
+      "kind": "unanswerable",
+      "query": "股票的市盈率怎么算",
+      "score": 0.562
+    },
+    {
+      "kind": "unanswerable",
+      "query": "明天上海的天气",
+      "score": 0.584
+    },
+    {
+      "kind": "unanswerable",
+      "query": "光在真空中的速度",
+      "score": 0.613
+    },
+    {
+      "kind": "unanswerable",
+      "query": "怎么申请护照",
+      "score": 0.572
+    },
+    {
+      "kind": "unanswerable",
+      "query": "圆周率的前一百位",
+      "score": 0.631
+    },
+    {
+      "kind": "unanswerable",
+      "query": "钢琴有多少个琴键",
+      "score": 0.554
+    },
+    {
+      "kind": "unanswerable",
+      "query": "比特币的共识机制",
+      "score": 0.572
+    },
+    {
+      "kind": "unanswerable",
+      "query": "太阳系有几颗行星",
+      "score": 0.629
+    },
+    {
+      "kind": "unanswerable",
+      "query": "零基础怎么学吉他",
+      "score": 0.619
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "耳机",
+      "turn": 1,
+      "query": "我买过哪些耳机？",
+      "score": 0.638,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "耳机",
+      "turn": 2,
+      "query": "那副最贵的呢？",
+      "score": 0.591,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "耳机",
+      "turn": 3,
+      "query": "它降噪效果怎么样？",
+      "score": 0.65,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "笔记本",
+      "turn": 1,
+      "query": "我用的笔记本是哪些？",
+      "score": 0.567,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "笔记本",
+      "turn": 2,
+      "query": "后来我改造了哪些东西？",
+      "score": 0.567,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "笔记本",
+      "turn": 3,
+      "query": "那台旧的用了多久？",
+      "score": 0.549,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "摄影",
+      "turn": 1,
+      "query": "我玩摄影的事",
+      "score": 0.523,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "摄影",
+      "turn": 2,
+      "query": "第一台机身是什么？",
+      "score": 0.527,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "摄影",
+      "turn": 3,
+      "query": "后来换的哪个机身？",
+      "score": 0.572,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "军粮",
+      "turn": 1,
+      "query": "我买过的俄罗斯食品",
+      "score": 0.595,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "军粮",
+      "turn": 2,
+      "query": "军粮里有几号餐？",
+      "score": 0.759,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "军粮",
+      "turn": 3,
+      "query": "苏联那篇讲什么？",
+      "score": 0.749,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "保定",
+      "turn": 1,
+      "query": "我去保定的事",
+      "score": 0.602,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "保定",
+      "turn": 2,
+      "query": "待了多久？",
+      "score": 0.552,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "桌面",
+      "turn": 1,
+      "query": "我折腾桌面的事",
+      "score": 0.598,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "桌面",
+      "turn": 2,
+      "query": "用了什么工具？",
+      "score": 0.587,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "鲁迅",
+      "turn": 1,
+      "query": "鲁迅的作品有哪些？",
+      "score": 0.562,
+      "hit_top3": false
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "鲁迅",
+      "turn": 2,
+      "query": "写家乡的是哪一篇？",
+      "score": 0.636,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "鲁迅",
+      "turn": 3,
+      "query": "那篇里的人物有哪些？",
+      "score": 0.635,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "电影",
+      "turn": 1,
+      "query": "我写的变形金刚观后感",
+      "score": 0.697,
+      "hit_top3": true
+    },
+    {
+      "kind": "dialogue",
+      "dialogue": "电影",
+      "turn": 2,
+      "query": "为什么觉得不好看？",
+      "score": 0.675,
+      "hit_top3": true
+    }
+  ]
+}

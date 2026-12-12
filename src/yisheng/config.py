@@ -83,6 +83,12 @@ CLARIFY_MAX_CANDIDATES: int = int(os.environ.get("YISHENG_CLARIFY_CANDIDATES", "
 # 结论见 docs/F15-类型上位词-20261213.md。
 TYPE_EXPANSION_ENABLED: bool = os.environ.get("YISHENG_TYPE_EXPANSION", "0") == "1"
 
+# 嵌入检索（F17）。默认关闭：需要额外装 onnxruntime/numpy/tokenizers 并下载模型。
+# 开启后用 RRF 把 BM25 与语义排序融合；不可用时自动退回 BM25。
+EMBED_ENABLED: bool = os.environ.get("YISHENG_EMBED", "0") == "1"
+EMBED_MODEL_DIR: str = os.environ.get("YISHENG_EMBED_DIR", "")
+EMBED_RRF_K: int = int(os.environ.get("YISHENG_EMBED_RRF_K", "10"))
+
 # --------------------------------------------------------------------------
 # 网络：默认只监听回环地址（总纲要求，不得暴露公网）
 # --------------------------------------------------------------------------
