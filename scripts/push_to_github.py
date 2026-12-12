@@ -99,6 +99,7 @@ INCLUDE_PATTERNS = [
     "docs/F14-*.md",
     "docs/F15-*.md",
     "docs/F17-*.md",
+    "docs/F17-环境解锁*.md",
     "docs/未解决*.md",
     "docs/对话*.md",
     "docs/联想*.md",
